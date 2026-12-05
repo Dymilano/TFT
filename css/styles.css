@@ -1629,3 +1629,105 @@ body.led-standalone {
 [data-theme="light"] .hall-stage-block {
   color: #ffffff;
 }
+
+/* ==================== ADMIN LOGIN GATE (index.html) ==================== */
+.login-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: radial-gradient(circle at 50% 0%, #112244 0%, var(--bg-page) 62%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 28px 26px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.login-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: var(--accent);
+  text-transform: uppercase;
+  text-align: center;
+}
+.login-title {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: var(--text);
+  text-align: center;
+  margin-top: 6px;
+}
+.login-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-align: center;
+  margin: 8px 0 20px;
+  line-height: 1.5;
+}
+.login-field {
+  margin-bottom: 14px;
+}
+.login-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 5px;
+}
+.login-input {
+  width: 100%;
+  padding: 10px 12px !important;
+  font-size: 14px !important;
+  font-family: inherit !important;
+}
+.login-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-bottom: 10px;
+  user-select: none;
+}
+.login-error {
+  min-height: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--red);
+  margin-bottom: 10px;
+}
+.login-submit-btn, .login-player-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 10px 14px;
+  font-size: 13.5px;
+}
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.login-divider::before, .login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}

@@ -8,7 +8,45 @@
 </head>
 <body>
 
-<div class="app-shell">
+<!-- ==================== ADMIN LOGIN GATE (BLOCKS UNAUTHORIZED ACCESS TO /) ==================== -->
+<div id="adminLoginGate" class="login-gate">
+  <div class="login-card">
+    <div class="login-kicker">DNU ESPORTS CLUB — DAINAM GAMES 2026</div>
+    <h1 class="login-title">ĐĂNG NHẬP QUẢN TRỊ &amp; TRỌNG TÀI</h1>
+    <p class="login-sub">Khu vực điều hành giải đấu TFT Mobile. Vui lòng đăng nhập bằng tài khoản BTC được cấp quyền.</p>
+
+    <form id="adminLoginForm" onsubmit="event.preventDefault();submitAdminLogin();">
+      <div class="login-field">
+        <label for="loginEmailInput">Gmail Quản trị (Admin)</label>
+        <input type="email" id="loginEmailInput" class="input-inline login-input" autocomplete="username"
+          placeholder="Nhập Gmail quản trị..." required>
+      </div>
+
+      <div class="login-field">
+        <label for="loginPassInput">Mật khẩu (Mã PIN)</label>
+        <input type="password" id="loginPassInput" class="input-inline login-input" maxlength="24" autocomplete="current-password"
+          placeholder="Nhập mật khẩu..." required>
+      </div>
+
+      <label class="login-remember">
+        <input type="checkbox" id="loginRememberChk" checked>
+        <span>Ghi nhớ đăng nhập trên thiết bị này</span>
+      </label>
+
+      <div id="loginErrorMsg" class="login-error"></div>
+
+      <button type="submit" class="btn btn-gold login-submit-btn">Đăng nhập hệ thống</button>
+    </form>
+
+    <div class="login-divider"><span>Hoặc</span></div>
+
+    <button type="button" class="btn btn-cyan login-player-btn" onclick="window.location.href=getPageUrl('player')">
+      Bạn là Tuyển thủ? Mở Trang Tuyển thủ (/player)
+    </button>
+  </div>
+</div>
+
+<div class="app-shell" id="adminAppShell" style="display:none;">
   <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
 
   <!-- ==================== LEFT SIDEBAR ==================== -->
@@ -22,7 +60,7 @@
     <nav class="sidebar-nav" id="sidebarNav"></nav>
 
     <div class="sidebar-footer">
-      <span>Hệ thống Trọng tài</span>
+      <button class="btn btn-xs btn-red" onclick="logoutAdmin()">Đăng xuất</button>
       <button class="btn btn-xs" onclick="toggleSidebar()">Ẩn menu</button>
     </div>
   </aside>

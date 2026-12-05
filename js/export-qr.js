@@ -821,16 +821,14 @@
       if (checkPublicViewerHash()) return;
 
       loadState();
-      syncTimerFromState();
-      renderAll();
 
-      // Pull live tournament state from Firebase (or seed initial state if database is empty)
-      if (typeof pullCloudState === 'function' && getFirebaseEndpoint()) {
-        pullCloudState(() => {
-          applyThemeUI();
-          syncTimerFromState();
-          renderAll();
-        }, { seedIfEmpty: true });
+      if (typeof isAdminAuthenticated === 'function' && isAdminAuthenticated()) {
+        bootstrapAdminApp();
+      } else if (typeof showAdminLoginGate === 'function') {
+        showAdminLoginGate();
+      } else {
+        syncTimerFromState();
+        renderAll();
       }
 
       const dz = document.getElementById('ocrDropzone');

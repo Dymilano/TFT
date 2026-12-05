@@ -750,7 +750,109 @@ function deletePrizeItem(idx) {
   renderView();
 }
 
-/* ==================== 6. REFEREE PIN LOCK ==================== */
+/* ==================== 6. ADMIN LOGIN GATE & REFEREE PIN LOCK ==================== */
+const ADMIN_AUTH_STORAGE_KEY = 'DAINAM_GAMES_2026_ADMIN_SESSION_V1';
+const ADMIN_ALLOWED_EMAIL = 'dnuesportsclub@gmail.com';
+let adminLoginAttempts = 0;
+let adminLoginBlockedUntil = 0;
+let adminAppBootstrapped = false;
+
+function isAdminAuthenticated() {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_AUTH_STORAGE_KEY) || localStorage.getItem(ADMIN_AUTH_STORAGE_KEY);
+    if (!raw) return false;
+    const obj = JSON.parse(raw);
+    return !!(obj && obj.email === ADMIN_ALLOWED_EMAIL && obj.ok === true);
+  } catch (e) {
+    return false;
+  }
+}
+
+function showAdminLoginGate() {
+  const gate = document.getElementById('adminLoginGate');
+  const shell = document.getElementById('adminAppShell');
+  const viewRoot = document.getElementById('viewRoot');
+  if (shell) shell.style.display = 'none';
+  if (viewRoot) viewRoot.innerHTML = '';
+  if (gate) gate.style.display = 'flex';
+  const passEl = document.getElementById('loginPassInput');
+  if (passEl) passEl.value = '';
+  setTimeout(() => document.getElementById('loginEmailInput')?.focus(), 50);
+}
+
+function bootstrapAdminApp() {
+  const gate = document.getElementById('adminLoginGate');
+  const shell = document.getElementById('adminAppShell');
+  if (gate) gate.style.display = 'none';
+  if (shell) shell.style.display = '';
+
+  syncTimerFromState();
+  renderAll();
+
+  if (!adminAppBootstrapped) {
+    adminAppBootstrapped = true;
+    if (typeof pullCloudState === 'function' && getFirebaseEndpoint()) {
+      pullCloudState(() => {
+        applyThemeUI();
+        syncTimerFromState();
+        renderAll();
+      }, { seedIfEmpty: true });
+    }
+  }
+}
+
+function submitAdminLogin() {
+  const errEl = document.getElementById('loginErrorMsg');
+  const now = Date.now();
+  if (adminLoginBlockedUntil > now) {
+    const sec = Math.ceil((adminLoginBlockedUntil - now) / 1000);
+    if (errEl) errEl.textContent = `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${sec} giây.`;
+    return;
+  }
+
+  const email = (document.getElementById('loginEmailInput')?.value || '').trim().toLowerCase();
+  const pass = (document.getElementById('loginPassInput')?.value || '').trim();
+  const remember = !!document.getElementById('loginRememberChk')?.checked;
+  const expectedPin = String(STATE?.settings?.pinCode || 'dnutft2026');
+
+  if (email === ADMIN_ALLOWED_EMAIL && pass === expectedPin) {
+    adminLoginAttempts = 0;
+    adminLoginBlockedUntil = 0;
+    if (errEl) errEl.textContent = '';
+
+    const sessionPayload = JSON.stringify({ email: ADMIN_ALLOWED_EMAIL, ok: true, ts: now });
+    try {
+      sessionStorage.setItem(ADMIN_AUTH_STORAGE_KEY, sessionPayload);
+      if (remember) localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, sessionPayload);
+      else localStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
+    } catch (e) {}
+
+    addAudit('SECURITY', `Đăng nhập quản trị hệ thống (${ADMIN_ALLOWED_EMAIL}).`);
+    saveState();
+    bootstrapAdminApp();
+    showToast('Đăng nhập quản trị thành công.', 'success');
+  } else {
+    adminLoginAttempts++;
+    if (adminLoginAttempts >= 5) {
+      adminLoginBlockedUntil = now + 10000;
+      adminLoginAttempts = 0;
+      if (errEl) errEl.textContent = 'Nhập sai quá 5 lần. Tạm khóa đăng nhập 10 giây.';
+    } else {
+      if (errEl) errEl.textContent = 'Gmail quản trị hoặc mật khẩu không chính xác.';
+    }
+  }
+}
+
+function logoutAdmin() {
+  if (!confirm('Đăng xuất khỏi trang quản trị Trọng tài?')) return;
+  try {
+    sessionStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
+    localStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
+  } catch (e) {}
+  showAdminLoginGate();
+  showToast('Đã đăng xuất khỏi hệ thống quản trị.', 'info');
+}
+
 function updatePinButtonUI() {
   const btn = document.getElementById('btnPinToggle');
   if (!btn) return;
