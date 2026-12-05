@@ -219,9 +219,9 @@ function renderQuickEntryBody() {
   document.getElementById('quickEntryBody').innerHTML = `
     <div class="alert-banner alert-info" style="margin-bottom:8px;">
       ${nextRank <= group.size
-        ? `Chọn tuyển thủ đạt <strong>Hạng #${nextRank}</strong> (bấm lại ô đã chọn để bỏ chọn).`
-        : `Đã chọn đủ <strong>${group.size}/${group.size}</strong> vị trí. Nhấn Lưu kết quả ván đấu.`
-      }
+      ? `Chọn tuyển thủ đạt <strong>Hạng #${nextRank}</strong> (bấm lại ô đã chọn để bỏ chọn).`
+      : `Đã chọn đủ <strong>${group.size}/${group.size}</strong> vị trí. Nhấn Lưu kết quả ván đấu.`
+    }
     </div>
     <div class="qe-grid">${cardsHtml}</div>
   `;
@@ -562,10 +562,10 @@ function renderBracketScheduleView(root) {
     const rd = STATE.rounds[rid];
     const nodesHtml = rd.groups.length
       ? rd.groups.map(g => {
-          const { rows } = computeGroupStandings(g, rid);
-          const top2 = rows.slice(0, 2);
-          const dotCls = g.status === 'locked' ? 'dot-locked' : (g.status === 'pending' ? 'dot-pending' : 'dot-playing');
-          return `
+        const { rows } = computeGroupStandings(g, rid);
+        const top2 = rows.slice(0, 2);
+        const dotCls = g.status === 'locked' ? 'dot-locked' : (g.status === 'pending' ? 'dot-pending' : 'dot-playing');
+        return `
             <div class="bracket-node" onclick="navigateView('round',${rid},'${g.id}')">
               <div class="bracket-node-top">
                 <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dot ${dotCls}"></span>${escHtml(g.name)}</span>
@@ -579,7 +579,7 @@ function renderBracketScheduleView(root) {
               `).join('')}
             </div>
           `;
-        }).join('')
+      }).join('')
       : `<div style="text-align:center;padding:22px 10px;color:var(--text-muted);font-size:12px;border:1px dashed var(--border);border-radius:6px;">Chưa mở vòng đấu</div>`;
 
     return `
@@ -1123,7 +1123,7 @@ function clearViolationEvidence() {
   if (btn) btn.style.display = 'none';
 }
 
-function confirmApplyViolation() {
+async function confirmApplyViolation() {
   if (!requirePinUnlocked()) return;
   const pid = document.getElementById('violPidSelect')?.value;
   const ruleCode = document.getElementById('violRuleSelect')?.value;
@@ -1143,8 +1143,28 @@ function confirmApplyViolation() {
 
   pushUndoSnapshot();
 
+  const violId = 'V' + Date.now();
+  let finalEvUrl = violEvidenceDataUrl;
+  let evDriveUrl = null;
+  let evFileId = null;
+
+  if (violEvidenceDataUrl && typeof getDriveScriptUrl === 'function' && getDriveScriptUrl()) {
+    showToast('Đang tải ảnh bằng chứng vi phạm lên Google Drive...', 'info');
+    const safePl = normalizeVN(getPlayerDisplayName(pid)).replace(/\s+/g, '-');
+    const up = await uploadImageToDrive({
+      category: 'evidence',
+      fileName: `XuPhat_${violId}_${safePl}.jpg`,
+      dataUrl: violEvidenceDataUrl
+    });
+    if (up && up.imageUrl) {
+      finalEvUrl = up.imageUrl;
+      evDriveUrl = up.driveUrl;
+      evFileId = up.fileId;
+    }
+  }
+
   const rec = {
-    id: 'V' + Date.now(),
+    id: violId,
     ts: nowTimeStr(),
     pid,
     ruleCode,
@@ -1161,7 +1181,9 @@ function confirmApplyViolation() {
     disqualified: out.disqualify,
     note,
     referee,
-    evidenceUrl: violEvidenceDataUrl
+    evidenceUrl: finalEvUrl,
+    evidenceDriveUrl: evDriveUrl,
+    evidenceFileId: evFileId
   };
   STATE.violations.unshift(rec);
 
@@ -1209,6 +1231,7 @@ function revokeViolation(vid) {
 
   pushUndoSnapshot();
   STATE.violations.splice(idx, 1);
+  if (v.evidenceFileId && typeof deleteDriveFile === 'function') deleteDriveFile(v.evidenceFileId);
 
   // If player no longer has any DQ violation, restore status from 'dq' back to 'present'
   const stillDQ = STATE.violations.some(x => x.pid === v.pid && x.disqualified);
@@ -1238,7 +1261,8 @@ function openViolationEvidenceLightbox(vid) {
     </div>
   `;
   document.getElementById('proofLightboxFooter').innerHTML = `
-    <a class="btn btn-sm btn-gold" href="${v.evidenceUrl}" download="BangChung_XuPhat_${v.id}.jpg">Tải ảnh về (.JPG)</a>
+    ${v.evidenceDriveUrl ? `<a class="btn btn-sm btn-cyan" href="${escHtml(v.evidenceDriveUrl)}" target="_blank" rel="noopener">Mở trên Google Drive</a>` : ''}
+    <a class="btn btn-sm btn-gold" href="${v.evidenceFileId ? 'https://drive.google.com/uc?export=download&id=' + v.evidenceFileId : v.evidenceUrl}" download="BangChung_XuPhat_${v.id}.jpg" target="_blank" rel="noopener">Tải ảnh về (.JPG)</a>
     <button class="btn btn-sm" onclick="closeModal('modalProofLightbox')">Đóng</button>
   `;
   openModal('modalProofLightbox');
@@ -1345,8 +1369,8 @@ function renderPenaltiesView(root) {
       </td>
       <td>
         ${v.evidenceUrl
-          ? `<button class="btn btn-xs btn-cyan" onclick="openViolationEvidenceLightbox('${v.id}')">Xem ảnh</button>`
-          : '<span style="font-size:11px;color:var(--text-dim);">Không có</span>'}
+      ? `<button class="btn btn-xs btn-cyan" onclick="openViolationEvidenceLightbox('${v.id}')">Xem ảnh</button>`
+      : '<span style="font-size:11px;color:var(--text-dim);">Không có</span>'}
       </td>
       <td>
         <button class="btn btn-xs" onclick="revokeViolation('${v.id}')">Huỷ biên bản</button>

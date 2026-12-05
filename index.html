@@ -398,6 +398,24 @@
       </div>
 
       <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <label style="font-size:11.5px;font-weight:700;color:var(--emerald);text-transform:uppercase;">Lưu trữ Ảnh &amp; Data vĩnh viễn trên Google Drive</label>
+          <a class="btn btn-xs btn-cyan" href="https://drive.google.com/drive/folders/1dFNetemnPAJBeGa0X_lCLGU2cgmPVZq5?usp=sharing" target="_blank" rel="noopener">Mở thư mục Drive</a>
+        </div>
+        <input type="text" id="setDriveScriptUrl" class="input-inline" style="width:100%;font-size:12px;margin-bottom:8px;"
+          placeholder="Dán URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec)"
+          onchange="updateDriveScriptUrl(this.value)">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-xs btn-cyan" onclick="testDriveConnection()">Kiểm tra kết nối</button>
+          <button class="btn btn-xs btn-emerald" onclick="backupStateToDrive(true)">Sao lưu Data lên Drive ngay</button>
+          <button class="btn btn-xs btn-gold" onclick="restoreStateFromDrive()">Khôi phục Data từ Drive</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+          Khi có URL Apps Script: mọi ảnh Top 1, ảnh bằng chứng xử phạt và file dữ liệu JSON sẽ tự động lưu vĩnh viễn vào thư mục Google Drive của BTC.
+        </div>
+      </div>
+
+      <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;padding:12px;">
         <div style="font-size:11.5px;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:8px;">Đồng bộ hồ sơ 37 VĐV từ Data/data.xlsx</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <button class="btn btn-sm btn-cyan" onclick="resyncProfilesFromData()">Cập nhật lại hồ sơ (SĐT, MSV, Lớp, IGN)</button>

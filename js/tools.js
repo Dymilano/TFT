@@ -258,12 +258,30 @@
       });
       if (ocrImageDataUrl) {
         try {
-          const compressed = await compressImageFile(ocrImageDataUrl, 1280, 0.78);
+          const compressed = await compressImageFile(ocrImageDataUrl, 1280, 0.8);
           if (!group.proofs) group.proofs = {};
+          const top1Name = getTop1PlayerForGame(group, gameIdx);
+          let finalUrl = compressed, driveUrl = null, fileId = null, storage = 'local';
+          if (typeof getDriveScriptUrl === 'function' && getDriveScriptUrl()) {
+            const safeTop1 = top1Name ? '_' + normalizeVN(top1Name).replace(/\s+/g, '-') : '';
+            const prefix = `V${ocrTargetRound}_${group.id}_Van${gameIdx + 1}`;
+            const up = await uploadImageToDrive({
+              category: 'proofs',
+              fileName: `${prefix}${safeTop1}.jpg`,
+              replacePrefix: prefix,
+              dataUrl: compressed
+            });
+            if (up && up.imageUrl) {
+              finalUrl = up.imageUrl; driveUrl = up.driveUrl; fileId = up.fileId; storage = 'drive';
+            }
+          }
           group.proofs[gameIdx] = {
-            dataUrl: compressed,
+            dataUrl: finalUrl,
+            driveUrl,
+            fileId,
+            storage,
             ts: nowTimeStr(),
-            top1Name: getTop1PlayerForGame(group, gameIdx),
+            top1Name,
             note: 'Lưu tự động từ ảnh OCR'
           };
         } catch (e) {}
@@ -477,7 +495,18 @@
       document.getElementById('setScale7').value = STATE.settings.scale7 || '8-2';
       const pinEl = document.getElementById('setPinCode');
       if (pinEl) pinEl.value = STATE.settings.pinCode || 'dnutft2026';
+      const drvEl = document.getElementById('setDriveScriptUrl');
+      if (drvEl) drvEl.value = STATE.settings.driveScriptUrl || DEFAULT_DRIVE_SCRIPT_URL || '';
       openModal('modalSettings');
+    }
+
+    function updateDriveScriptUrl(val) {
+      if (!requirePinUnlocked()) { openSettingsModal(); return; }
+      STATE.settings.driveScriptUrl = (val || '').trim();
+      addAudit('CONFIG', STATE.settings.driveScriptUrl ? 'Cấu hình liên kết lưu trữ Google Drive.' : 'Gỡ liên kết Google Drive.');
+      saveState();
+      renderAll();
+      showToast(STATE.settings.driveScriptUrl ? 'Đã lưu URL Google Apps Script. Hãy bấm "Kiểm tra kết nối".' : 'Đã xóa URL Google Drive.', 'success');
     }
 
     function changeScale7(val) {

@@ -263,19 +263,50 @@ async function uploadMatchProof(rid, gid, gameIdx, fileOrDataUrl) {
   const group = findGroup(rid, gid);
   if (!group) return;
   try {
-    const compressed = await compressImageFile(fileOrDataUrl, 1280, 0.78);
+    const compressed = await compressImageFile(fileOrDataUrl, 1280, 0.8);
     if (!group.proofs) group.proofs = {};
     const top1Name = getTop1PlayerForGame(group, gameIdx);
+    const oldFileId = group.proofs[gameIdx]?.fileId || null;
+
+    let finalUrl = compressed;
+    let driveUrl = null;
+    let fileId = null;
+    let storage = 'local';
+
+    if (typeof getDriveScriptUrl === 'function' && getDriveScriptUrl()) {
+      showToast(`Đang tải ảnh Ván ${gameIdx + 1} (${group.name}) lên Google Drive...`, 'info');
+      const safeTop1 = top1Name ? '_' + normalizeVN(top1Name).replace(/\s+/g, '-') : '';
+      const prefix = `V${rid}_${gid}_Van${gameIdx + 1}`;
+      const uploaded = await uploadImageToDrive({
+        category: 'proofs',
+        fileName: `${prefix}${safeTop1}.jpg`,
+        replacePrefix: prefix,
+        dataUrl: compressed
+      });
+      if (uploaded && uploaded.imageUrl) {
+        finalUrl = uploaded.imageUrl;
+        driveUrl = uploaded.driveUrl;
+        fileId = uploaded.fileId;
+        storage = 'drive';
+        if (oldFileId && oldFileId !== fileId) deleteDriveFile(oldFileId);
+      } else {
+        showToast('Không đẩy được lên Google Drive — tạm lưu cục bộ trên máy.', 'warn');
+      }
+    }
+
     group.proofs[gameIdx] = {
-      dataUrl: compressed,
+      dataUrl: finalUrl,
+      driveUrl,
+      fileId,
+      storage,
       ts: nowTimeStr(),
       top1Name,
       note: group.proofs[gameIdx]?.note || ''
     };
-    addAudit('PROOF', `Tải ảnh minh chứng V${rid} ${group.name} | Ván ${gameIdx + 1}${top1Name ? ' (Top 1: ' + top1Name + ')' : ''}`);
+    addAudit('PROOF', `Tải ảnh minh chứng V${rid} ${group.name} | Ván ${gameIdx + 1}${top1Name ? ' (Top 1: ' + top1Name + ')' : ''}${storage === 'drive' ? ' [Google Drive]' : ''}`);
     saveState();
     renderAll();
-    showToast(`Đã lưu ảnh minh chứng ${group.name} — Ván ${gameIdx + 1}.`, 'success');
+    showToast(`Đã lưu ảnh minh chứng ${group.name} — Ván ${gameIdx + 1}${storage === 'drive' ? ' lên Google Drive' : ''}.`, 'success');
   } catch (err) {
     showToast('Không thể lưu ảnh: ' + err.message, 'error');
   }
@@ -300,7 +331,9 @@ function deleteMatchProof(rid, gid, gameIdx) {
   const group = findGroup(rid, gid);
   if (!group || !group.proofs?.[gameIdx]) return;
   if (!confirm(`Xóa ảnh minh chứng ${group.name} — Ván ${gameIdx + 1}?`)) return;
+  const oldFileId = group.proofs[gameIdx]?.fileId;
   delete group.proofs[gameIdx];
+  if (oldFileId && typeof deleteDriveFile === 'function') deleteDriveFile(oldFileId);
   addAudit('PROOF', `Xóa ảnh minh chứng V${rid} ${group.name} | Ván ${gameIdx + 1}`);
   saveState();
   renderAll();
@@ -319,6 +352,14 @@ function downloadMatchProof(rid, gid, gameIdx) {
   const group = findGroup(rid, gid);
   const pr = group?.proofs?.[gameIdx];
   if (!pr) return;
+  if (pr.fileId) {
+    window.open(`https://drive.google.com/uc?export=download&id=${pr.fileId}`, '_blank');
+    return;
+  }
+  if (!pr.dataUrl) {
+    showToast('Ảnh này được lưu cục bộ trên thiết bị khác.', 'warn');
+    return;
+  }
   const a = document.createElement('a');
   a.download = `MinhChung_V${rid}_${gid}_Van${gameIdx + 1}.jpg`;
   a.href = pr.dataUrl;
@@ -352,6 +393,7 @@ function openProofLightbox(rid, gid, gameIdx) {
 
   document.getElementById('proofLightboxFooter').innerHTML = `
     <button class="btn btn-sm btn-red" onclick="closeModal('modalProofLightbox');deleteMatchProof(${rid},'${gid}',${gameIdx});">Xóa ảnh</button>
+    ${pr.driveUrl ? `<a class="btn btn-sm btn-cyan" href="${escHtml(pr.driveUrl)}" target="_blank" rel="noopener">Mở trên Google Drive</a>` : ''}
     <button class="btn btn-sm btn-gold" onclick="downloadMatchProof(${rid},'${gid}',${gameIdx})">Tải ảnh về (.JPG)</button>
     <button class="btn btn-sm" onclick="closeModal('modalProofLightbox')">Đóng</button>
   `;
@@ -378,7 +420,7 @@ function renderProofArchiveView(root) {
           <div class="proof-card">
             <div class="proof-card-head">
               <span>V${it.rid} — ${escHtml(it.group.name)} | Ván ${it.gameIdx + 1}</span>
-              <span class="badge badge-pass">Đã lưu</span>
+              <span class="badge badge-pass">${it.proof.storage === 'drive' ? 'Google Drive' : 'Đã lưu'}</span>
             </div>
             <div class="proof-thumb-area" onclick="openProofLightbox(${it.rid},'${it.group.id}',${it.gameIdx})">
               <img src="${it.proof.dataUrl}" alt="Minh chứng Ván ${it.gameIdx + 1}">
@@ -402,8 +444,13 @@ function renderProofArchiveView(root) {
       <div class="card-header">
         <div class="card-title-group">
           <h2 class="card-title">KHO ẢNH MINH CHỨNG TOÀN GIẢI (${items.length} ẢNH)</h2>
+          <span class="badge ${getDriveScriptUrl() ? 'badge-pass' : 'badge-pending'}">${getDriveScriptUrl() ? 'Đã nối Google Drive' : 'Chưa dán URL Drive'}</span>
         </div>
-        <span style="font-size:12px;color:var(--text-muted);">Dùng để đối chiếu nhanh khi có khiếu nại kết quả ván đấu</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a class="btn btn-sm btn-cyan" href="${DRIVE_FOLDER_URL}" target="_blank" rel="noopener">Mở thư mục Google Drive</a>
+          <button class="btn btn-sm btn-gold" onclick="backupStateToDrive(true)">Sao lưu Data lên Drive</button>
+          <button class="btn btn-sm" onclick="openSettingsModal()">Cấu hình Drive</button>
+        </div>
       </div>
       <div class="card-body">${gridHtml}</div>
     </div>
@@ -1133,7 +1180,7 @@ function renderGroupView(root, rid, group) {
         ondragover="event.preventDefault()" ondrop="handleProofDrop(event,${rid},'${group.id}',${g})">
         <div class="proof-card-head">
           <span>Ván ${g + 1}</span>
-          ${pr ? '<span class="badge badge-pass">Đã lưu ảnh</span>' : '<span class="badge badge-pending">Chưa có ảnh</span>'}
+          ${pr ? `<span class="badge badge-pass">${pr.storage === 'drive' ? 'Google Drive' : 'Đã lưu ảnh'}</span>` : '<span class="badge badge-pending">Chưa có ảnh</span>'}
         </div>
         <div class="proof-thumb-area" onclick="${pr ? `openProofLightbox(${rid},'${group.id}',${g})` : `triggerProofFilePicker(${rid},'${group.id}',${g})`}">
           ${pr

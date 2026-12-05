@@ -10,6 +10,13 @@ const SYNC_CHANNEL_NAME = 'dainam_games_2026_sync';
 // Để trống '' nếu chỉ chạy cục bộ trên 1 máy (localStorage + BroadcastChannel).
 const FIREBASE_DB_URL = 'https://tftdainamgame-default-rtdb.asia-southeast1.firebasedatabase.app';
 
+// LƯU TRỮ ẢNH MINH CHỨNG & DATA VĨNH VIỄN TRÊN GOOGLE DRIVE:
+// Thư mục đích: https://drive.google.com/drive/folders/1dFNetemnPAJBeGa0X_lCLGU2cgmPVZq5?usp=sharing
+const DRIVE_FOLDER_ID = '1dFNetemnPAJBeGa0X_lCLGU2cgmPVZq5';
+const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/1dFNetemnPAJBeGa0X_lCLGU2cgmPVZq5?usp=sharing';
+// Dán URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec) vào đây hoặc nhập trực tiếp trong "Cài đặt hệ thống"
+const DEFAULT_DRIVE_SCRIPT_URL = '';
+
 const EVENT_INFO = {
   date: 'Chủ nhật, ngày 06/12/2026',
   venue: 'Đại học Đại Nam — Hội trường 1, Giảng đường 1',
@@ -24,7 +31,7 @@ try {
   if (typeof BroadcastChannel !== 'undefined') {
     syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
   }
-} catch (e) {}
+} catch (e) { }
 
 const INITIAL_ROSTER = {
   A: [
@@ -53,116 +60,116 @@ const INITIAL_ROSTER = {
 const INITIAL_PLAYER_PROFILES = {
   // Bảng A
   'Nguyễn Văn Tuấn Anh': { phone: '0975375480', className: 'KT 20-01', studentId: '2074030006', ign: 'Ông Trùm Mafia#8386' },
-  'Nguyễn Hữu Tuấn':     { phone: '0389262569', className: 'TCNH 1902', studentId: '1974020132', ign: 'Demon small#0018' },
-  'Trịnh Đăng Phi':      { phone: '0979762006', className: 'Dược 18-02 - Khoa Dược', studentId: '1875020170', ign: 'qhwngdz#2007' },
-  'Nguyễn Đức Lâm':      { phone: '0326174150', className: 'CNTT 18-04', studentId: '1871020352', ign: '6226#aaaa' },
-  'Phan Hiệp Quyền':     { phone: '0362963756', className: 'Cko19-07', studentId: '1971030323', ign: 'Phan phq#1307' },
-  'Phạm Hoàng Quân':     { phone: '0963805931', className: 'QTKD 20-02', studentId: '2074010145', ign: 'Ph HoangQuan#Quan' },
-  'Nguyễn Duy Bảo':      { phone: '0379384014', className: 'Ngôn Ngữ Trung', studentId: '2077020090', ign: 'dbaoo#1401' },
-  'Nguyễn Đăng Lộc':     { phone: '0774266873', className: 'KHMT 20-01 - Công nghệ thông tin', studentId: '2071040013', ign: 'iCe#Vie' },
+  'Nguyễn Hữu Tuấn': { phone: '0389262569', className: 'TCNH 1902', studentId: '1974020132', ign: 'Demon small#0018' },
+  'Trịnh Đăng Phi': { phone: '0979762006', className: 'Dược 18-02 - Khoa Dược', studentId: '1875020170', ign: 'qhwngdz#2007' },
+  'Nguyễn Đức Lâm': { phone: '0326174150', className: 'CNTT 18-04', studentId: '1871020352', ign: '6226#aaaa' },
+  'Phan Hiệp Quyền': { phone: '0362963756', className: 'Cko19-07', studentId: '1971030323', ign: 'Phan phq#1307' },
+  'Phạm Hoàng Quân': { phone: '0963805931', className: 'QTKD 20-02', studentId: '2074010145', ign: 'Ph HoangQuan#Quan' },
+  'Nguyễn Duy Bảo': { phone: '0379384014', className: 'Ngôn Ngữ Trung', studentId: '2077020090', ign: 'dbaoo#1401' },
+  'Nguyễn Đăng Lộc': { phone: '0774266873', className: 'KHMT 20-01 - Công nghệ thông tin', studentId: '2071040013', ign: 'iCe#Vie' },
 
   // Bảng B
-  'Phạm Anh Đức':         { phone: '0378396335', className: 'Yk 19-03', studentId: '1975030054', ign: 'Dzs1tg#1301' },
-  'Trần Văn Quyền':       { phone: '0399883663', className: 'Dược - 18-02', studentId: '1875020184', ign: 'Quyendz#12116' },
-  'Nguyễn Đại Nghĩa':     { phone: '0388113160', className: 'TCNH 1902', studentId: '1974020093', ign: 'Nghia1342#5654' },
-  'Võ Minh Hiếu':         { phone: '0389198185', className: 'TĐH 20-03 - Khoa Công Nghệ Bán Dẫn', studentId: '2071080057', ign: 'hiếu wae tàu# CBI' },
-  'Trương Gia Bình':      { phone: '0977928225', className: 'YK1701', studentId: '1775030017', ign: 'FyN#3939' },
-  'Nguyễn Mạnh Tuấn':     { phone: '0904352101', className: 'Ngôn ngữ và văn hóa Trung Quốc', studentId: '1977021326', ign: 'Hiệp sĩ gấu' },
-  'Nguyễn Thành Long':    { phone: '0522806168', className: 'Công nghệ tài chính 20-01', studentId: '2074120007', ign: 'longnopro#1405' },
+  'Phạm Anh Đức': { phone: '0378396335', className: 'Yk 19-03', studentId: '1975030054', ign: 'Dzs1tg#1301' },
+  'Trần Văn Quyền': { phone: '0399883663', className: 'Dược - 18-02', studentId: '1875020184', ign: 'Quyendz#12116' },
+  'Nguyễn Đại Nghĩa': { phone: '0388113160', className: 'TCNH 1902', studentId: '1974020093', ign: 'Nghia1342#5654' },
+  'Võ Minh Hiếu': { phone: '0389198185', className: 'TĐH 20-03 - Khoa Công Nghệ Bán Dẫn', studentId: '2071080057', ign: 'hiếu wae tàu# CBI' },
+  'Trương Gia Bình': { phone: '0977928225', className: 'YK1701', studentId: '1775030017', ign: 'FyN#3939' },
+  'Nguyễn Mạnh Tuấn': { phone: '0904352101', className: 'Ngôn ngữ và văn hóa Trung Quốc', studentId: '1977021326', ign: 'Hiệp sĩ gấu' },
+  'Nguyễn Thành Long': { phone: '0522806168', className: 'Công nghệ tài chính 20-01', studentId: '2074120007', ign: 'longnopro#1405' },
   'Nguyễn Hữu Ngọc Kiệt': { phone: '0376147531', className: 'TT 20-01', studentId: '2077020289', ign: 'bankhongthichtoi#0208' },
 
   // Bảng C
-  'Vũ Thành Đạt':      { phone: '0928995981', className: 'TCNH-1901 - Khoa Tài Chính Ngân Hàng', studentId: '1974020023', ign: 'ngumadan22' },
-  'Nguyễn Đức Dương':  { phone: '0382502138', className: 'KHMT-1701', studentId: '1771040008', ign: 'Duonggg#4321' },
-  'Hoàng Duy Anh':     { phone: '0373085360', className: 'Lớp 19-01 - Mỹ Thuật Thiết Kế', studentId: '1972010029', ign: 'Liệt Dương Công Tử#HDA' },
-  'Hoàng Quang Minh':  { phone: '0869801669', className: 'Ngôn Ngữ Trung', studentId: '1877020725', ign: '当盗宗上王者' },
-  'Lưu Tùng Dương':    { phone: '0399268824', className: '19-05 Logistics', studentId: '1974060069', ign: 'Akaza#Oyuki' },
-  'Vũ Tiến Anh':       { phone: '0847222008', className: 'Yk 20-01', studentId: '2075030006', ign: 'Gamevuive' },
+  'Vũ Thành Đạt': { phone: '0928995981', className: 'TCNH-1901 - Khoa Tài Chính Ngân Hàng', studentId: '1974020023', ign: 'ngumadan22' },
+  'Nguyễn Đức Dương': { phone: '0382502138', className: 'KHMT-1701', studentId: '1771040008', ign: 'Duonggg#4321' },
+  'Hoàng Duy Anh': { phone: '0373085360', className: 'Lớp 19-01 - Mỹ Thuật Thiết Kế', studentId: '1972010029', ign: 'Liệt Dương Công Tử#HDA' },
+  'Hoàng Quang Minh': { phone: '0869801669', className: 'Ngôn Ngữ Trung', studentId: '1877020725', ign: '当盗宗上王者' },
+  'Lưu Tùng Dương': { phone: '0399268824', className: '19-05 Logistics', studentId: '1974060069', ign: 'Akaza#Oyuki' },
+  'Vũ Tiến Anh': { phone: '0847222008', className: 'Yk 20-01', studentId: '2075030006', ign: 'Gamevuive' },
   'Thèn Kim Phi Hùng': { phone: '0898661899', className: 'CNTT-18-04', studentId: '1871020280', ign: 'Capybara#11102' },
 
   // Bảng D
-  'Cao Minh Hưng':   { phone: '0398676810', className: 'KHMT 18-01', studentId: '1871020285', ign: 'Miuiu#1310' },
-  'Đỗ Thành Nam':    { phone: '0963476884', className: '20-04 TĐH', studentId: '2071080116', ign: 'namdipri11#VIP' },
-  'Đặng Đình Lâm':   { phone: '0869887128', className: '20-04 CNTT', studentId: '2071020114', ign: 'EmKoYêuAnhNữaRồi#2112' },
+  'Cao Minh Hưng': { phone: '0398676810', className: 'KHMT 18-01', studentId: '1871020285', ign: 'Miuiu#1310' },
+  'Đỗ Thành Nam': { phone: '0963476884', className: '20-04 TĐH', studentId: '2071080116', ign: 'namdipri11#VIP' },
+  'Đặng Đình Lâm': { phone: '0869887128', className: '20-04 CNTT', studentId: '2071020114', ign: 'EmKoYêuAnhNữaRồi#2112' },
   'Nguyễn Duy Mạnh': { phone: '0386609204', className: 'CNTT 17-09', studentId: '1771020463', ign: 'mn1#1703' },
-  'Hồ Hải Anh':      { phone: '0962695188', className: 'TT K20-10', studentId: '2077020026', ign: 'EmHoaTFT#6789' },
-  'Lê Khắc Tuyến':   { phone: '0354098072', className: 'Marketing 18-01', studentId: '1871020642', ign: 'I miss Her#LKTT' },
-  'Nguyễn Gia Huy':  { phone: '0977712297', className: '20-07 NN và VH Trung Quốc', studentId: '2077020255', ign: 'Hyunn#22082' },
+  'Hồ Hải Anh': { phone: '0962695188', className: 'TT K20-10', studentId: '2077020026', ign: 'EmHoaTFT#6789' },
+  'Lê Khắc Tuyến': { phone: '0354098072', className: 'Marketing 18-01', studentId: '1871020642', ign: 'I miss Her#LKTT' },
+  'Nguyễn Gia Huy': { phone: '0977712297', className: '20-07 NN và VH Trung Quốc', studentId: '2077020255', ign: 'Hyunn#22082' },
 
   // Bảng E
-  'Lương Gia Bảo':      { phone: '0865960080', className: '19-05_Logistics', studentId: '1974060031', ign: 'Ｌẩｕ Ｃｕａ Đ ồｎｇ#Telee' },
-  'Trần Văn Gia Lâm':   { phone: '0981918927', className: 'Marketing 19-05', studentId: '1974090234', ign: 'LờCóNY#2836' },
+  'Lương Gia Bảo': { phone: '0865960080', className: '19-05_Logistics', studentId: '1974060031', ign: 'Ｌẩｕ Ｃｕａ Đ ồｎｇ#Telee' },
+  'Trần Văn Gia Lâm': { phone: '0981918927', className: 'Marketing 19-05', studentId: '1974090234', ign: 'LờCóNY#2836' },
   'Đặng Đình Tiến Đạt': { phone: '0972943206', className: 'YK19-03', studentId: '1975030046', ign: 'BWs inn#2024' },
-  'Đoàn Duy Mạnh':      { phone: '0975815342', className: 'CNTT 19-08', studentId: '1971020309', ign: 'Anh trai nb#2007' },
-  'Phạm Thu Hà':        { phone: '0363460233', className: 'TT18-26 Khoa Ngôn ngữ và Văn hoá Trung Quốc', studentId: '1877020300', ign: '吃分不吃鸡' },
-  'Bùi Việt Hoàng':     { phone: '0934546383', className: '1904 QTKD', studentId: '1774010116', ign: 'Sủi Dìn#TFT' },
-  'Hoàng Tuấn Tú':      { phone: '0368350068', className: 'TCNH 1902', studentId: '1974020130', ign: 'Đứa con Hư#1232' }
+  'Đoàn Duy Mạnh': { phone: '0975815342', className: 'CNTT 19-08', studentId: '1971020309', ign: 'Anh trai nb#2007' },
+  'Phạm Thu Hà': { phone: '0363460233', className: 'TT18-26 Khoa Ngôn ngữ và Văn hoá Trung Quốc', studentId: '1877020300', ign: '吃分不吃鸡' },
+  'Bùi Việt Hoàng': { phone: '0934546383', className: '1904 QTKD', studentId: '1774010116', ign: 'Sủi Dìn#TFT' },
+  'Hoàng Tuấn Tú': { phone: '0368350068', className: 'TCNH 1902', studentId: '1974020130', ign: 'Đứa con Hư#1232' }
 };
 
 const DEFAULT_SCHEDULE = [
   { id: 'S1', time: '08:00 - 08:30', title: 'Check-in tuyển thủ, kiểm tra Thẻ SV / CCCD & ổn định vị trí ngồi', stage: 'Check-in', status: 'upcoming' },
-  { id: 'S2', time: '08:35',         title: 'Bắt đầu thi đấu — Vòng 1 (5 Bảng A–E, 4 ván, chọn Top 32 | Cách 2 game nghỉ 3 phút)', stage: 'Vòng 1', status: 'upcoming' },
-  { id: 'S3', time: 'Nghỉ 5 phút',   title: 'Nghỉ chuyển vòng (5 phút) & Chia bảng Vòng 2 (Snake Seeding)', stage: 'Nghỉ vòng', status: 'upcoming' },
-  { id: 'S4', time: 'Vòng 2',        title: 'Vòng 2 (4 Bảng, 4 ván, chọn Top 16 | Cách 2 game nghỉ 3 phút)', stage: 'Vòng 2', status: 'upcoming' },
-  { id: 'S5', time: 'Nghỉ 5 phút',   title: 'Nghỉ chuyển vòng (5 phút) & Chia bảng Bán Kết', stage: 'Nghỉ vòng', status: 'upcoming' },
-  { id: 'S6', time: 'Bán Kết',       title: 'Vòng 3 — Bán Kết (2 Bảng, 4 ván, chọn Top 8 | Cách 2 game nghỉ 3 phút)', stage: 'Bán Kết', status: 'upcoming' },
-  { id: 'S7', time: 'Nghỉ 5 phút',   title: 'Nghỉ chuyển vòng (5 phút) chuẩn bị Chung Kết Tổng', stage: 'Nghỉ vòng', status: 'upcoming' },
-  { id: 'S8', time: 'Chung Kết',     title: 'Vòng 4 — Chung Kết Tổng (Top 8 Checkmate 20 điểm | Cách 2 game nghỉ 3 phút) & Trao giải', stage: 'Chung Kết', status: 'upcoming' }
+  { id: 'S2', time: '08:35', title: 'Bắt đầu thi đấu — Vòng 1 (5 Bảng A–E, 4 ván, chọn Top 32 | Cách 2 game nghỉ 3 phút)', stage: 'Vòng 1', status: 'upcoming' },
+  { id: 'S3', time: 'Nghỉ 5 phút', title: 'Nghỉ chuyển vòng (5 phút) & Chia bảng Vòng 2 (Snake Seeding)', stage: 'Nghỉ vòng', status: 'upcoming' },
+  { id: 'S4', time: 'Vòng 2', title: 'Vòng 2 (4 Bảng, 4 ván, chọn Top 16 | Cách 2 game nghỉ 3 phút)', stage: 'Vòng 2', status: 'upcoming' },
+  { id: 'S5', time: 'Nghỉ 5 phút', title: 'Nghỉ chuyển vòng (5 phút) & Chia bảng Bán Kết', stage: 'Nghỉ vòng', status: 'upcoming' },
+  { id: 'S6', time: 'Bán Kết', title: 'Vòng 3 — Bán Kết (2 Bảng, 4 ván, chọn Top 8 | Cách 2 game nghỉ 3 phút)', stage: 'Bán Kết', status: 'upcoming' },
+  { id: 'S7', time: 'Nghỉ 5 phút', title: 'Nghỉ chuyển vòng (5 phút) chuẩn bị Chung Kết Tổng', stage: 'Nghỉ vòng', status: 'upcoming' },
+  { id: 'S8', time: 'Chung Kết', title: 'Vòng 4 — Chung Kết Tổng (Top 8 Checkmate 20 điểm | Cách 2 game nghỉ 3 phút) & Trao giải', stage: 'Chung Kết', status: 'upcoming' }
 ];
 
 const DEFAULT_PRIZES = [
   { id: 'PR1', rankLabel: 'Giải Nhất', qty: 1, reward: '2.000.000đ + Mockup', note: 'Quán quân DAINAM GAMES 2026' },
-  { id: 'PR2', rankLabel: 'Giải Nhì',  qty: 1, reward: '1.500.000đ + Mockup', note: 'Á quân Chung kết tổng' },
-  { id: 'PR3', rankLabel: 'Giải Ba',   qty: 1, reward: '1.000.000đ + Mockup', note: 'Quý quân Chung kết tổng' }
+  { id: 'PR2', rankLabel: 'Giải Nhì', qty: 1, reward: '1.500.000đ + Mockup', note: 'Á quân Chung kết tổng' },
+  { id: 'PR3', rankLabel: 'Giải Ba', qty: 1, reward: '1.000.000đ + Mockup', note: 'Quý quân Chung kết tổng' }
 ];
 
 // Official Seating Map: SƠ ĐỒ CHỖ NGỒI HT1 GD 2 (37 players across Left & Right wings, cols 1-4, rows 2-11)
 // Seat key format: "<Wing>-<Col>-<Row>" where Wing is 'L' (Khu Trái) or 'R' (Khu Phải), Col is 1..4, Row is 1..12
 const INITIAL_SEATING_LAYOUT = [
   // Khu Trái — Dãy 1 (Bảng A: Hàng 2..9 + Bảng E: Hàng 10)
-  { key: 'L-1-2',  name: 'Nguyễn Văn Tuấn Anh', group: 'A' },
-  { key: 'L-1-3',  name: 'Nguyễn Hữu Tuấn',     group: 'A' },
-  { key: 'L-1-4',  name: 'Trịnh Đăng Phi',      group: 'A' },
-  { key: 'L-1-5',  name: 'Nguyễn Đức Lâm',      group: 'A' },
-  { key: 'L-1-6',  name: 'Phan Hiệp Quyền',     group: 'A' },
-  { key: 'L-1-7',  name: 'Phạm Hoàng Quân',     group: 'A' },
-  { key: 'L-1-8',  name: 'Nguyễn Duy Bảo',      group: 'A' },
-  { key: 'L-1-9',  name: 'Nguyễn Đăng Lộc',     group: 'A' },
-  { key: 'L-1-10', name: 'Lương Gia Bảo',       group: 'E' },
+  { key: 'L-1-2', name: 'Nguyễn Văn Tuấn Anh', group: 'A' },
+  { key: 'L-1-3', name: 'Nguyễn Hữu Tuấn', group: 'A' },
+  { key: 'L-1-4', name: 'Trịnh Đăng Phi', group: 'A' },
+  { key: 'L-1-5', name: 'Nguyễn Đức Lâm', group: 'A' },
+  { key: 'L-1-6', name: 'Phan Hiệp Quyền', group: 'A' },
+  { key: 'L-1-7', name: 'Phạm Hoàng Quân', group: 'A' },
+  { key: 'L-1-8', name: 'Nguyễn Duy Bảo', group: 'A' },
+  { key: 'L-1-9', name: 'Nguyễn Đăng Lộc', group: 'A' },
+  { key: 'L-1-10', name: 'Lương Gia Bảo', group: 'E' },
 
   // Khu Trái — Dãy 4 (Bảng B: Hàng 2..9 + Bảng E: Hàng 10..11)
-  { key: 'L-4-2',  name: 'Phạm Anh Đức',         group: 'B' },
-  { key: 'L-4-3',  name: 'Trần Văn Quyền',       group: 'B' },
-  { key: 'L-4-4',  name: 'Nguyễn Đại Nghĩa',     group: 'B' },
-  { key: 'L-4-5',  name: 'Võ Minh Hiếu',         group: 'B' },
-  { key: 'L-4-6',  name: 'Trương Gia Bình',      group: 'B' },
-  { key: 'L-4-7',  name: 'Nguyễn Mạnh Tuấn',     group: 'B' },
-  { key: 'L-4-8',  name: 'Nguyễn Thành Long',    group: 'B' },
-  { key: 'L-4-9',  name: 'Nguyễn Hữu Ngọc Kiệt', group: 'B' },
-  { key: 'L-4-10', name: 'Đặng Đình Tiến Đạt',   group: 'E' },
-  { key: 'L-4-11', name: 'Trần Văn Gia Lâm',     group: 'E' },
+  { key: 'L-4-2', name: 'Phạm Anh Đức', group: 'B' },
+  { key: 'L-4-3', name: 'Trần Văn Quyền', group: 'B' },
+  { key: 'L-4-4', name: 'Nguyễn Đại Nghĩa', group: 'B' },
+  { key: 'L-4-5', name: 'Võ Minh Hiếu', group: 'B' },
+  { key: 'L-4-6', name: 'Trương Gia Bình', group: 'B' },
+  { key: 'L-4-7', name: 'Nguyễn Mạnh Tuấn', group: 'B' },
+  { key: 'L-4-8', name: 'Nguyễn Thành Long', group: 'B' },
+  { key: 'L-4-9', name: 'Nguyễn Hữu Ngọc Kiệt', group: 'B' },
+  { key: 'L-4-10', name: 'Đặng Đình Tiến Đạt', group: 'E' },
+  { key: 'L-4-11', name: 'Trần Văn Gia Lâm', group: 'E' },
 
   // Khu Phải — Dãy 1 (Bảng C: Hàng 2..8 + Bảng E: Hàng 9..10)
-  { key: 'R-1-2',  name: 'Vũ Thành Đạt',      group: 'C' },
-  { key: 'R-1-3',  name: 'Nguyễn Đức Dương',  group: 'C' },
-  { key: 'R-1-4',  name: 'Hoàng Duy Anh',     group: 'C' },
-  { key: 'R-1-5',  name: 'Hoàng Quang Minh',  group: 'C' },
-  { key: 'R-1-6',  name: 'Lưu Tùng Dương',    group: 'C' },
-  { key: 'R-1-7',  name: 'Vũ Tiến Anh',       group: 'C' },
-  { key: 'R-1-8',  name: 'Thèn Kim Phi Hùng', group: 'C' },
-  { key: 'R-1-9',  name: 'Đoàn Duy Mạnh',     group: 'E' },
-  { key: 'R-1-10', name: 'Phạm Thu Hà',       group: 'E' },
+  { key: 'R-1-2', name: 'Vũ Thành Đạt', group: 'C' },
+  { key: 'R-1-3', name: 'Nguyễn Đức Dương', group: 'C' },
+  { key: 'R-1-4', name: 'Hoàng Duy Anh', group: 'C' },
+  { key: 'R-1-5', name: 'Hoàng Quang Minh', group: 'C' },
+  { key: 'R-1-6', name: 'Lưu Tùng Dương', group: 'C' },
+  { key: 'R-1-7', name: 'Vũ Tiến Anh', group: 'C' },
+  { key: 'R-1-8', name: 'Thèn Kim Phi Hùng', group: 'C' },
+  { key: 'R-1-9', name: 'Đoàn Duy Mạnh', group: 'E' },
+  { key: 'R-1-10', name: 'Phạm Thu Hà', group: 'E' },
 
   // Khu Phải — Dãy 4 (Bảng D: Hàng 2..8 + Bảng E: Hàng 9..10)
-  { key: 'R-4-2',  name: 'Cao Minh Hưng',   group: 'D' },
-  { key: 'R-4-3',  name: 'Đỗ Thành Nam',    group: 'D' },
-  { key: 'R-4-4',  name: 'Đặng Đình Lâm',   group: 'D' },
-  { key: 'R-4-5',  name: 'Nguyễn Duy Mạnh', group: 'D' },
-  { key: 'R-4-6',  name: 'Hồ Hải Anh',      group: 'D' },
-  { key: 'R-4-7',  name: 'Lê Khắc Tuyến',   group: 'D' },
-  { key: 'R-4-8',  name: 'Nguyễn Gia Huy',  group: 'D' },
-  { key: 'R-4-9',  name: 'Bùi Việt Hoàng',  group: 'E' },
-  { key: 'R-4-10', name: 'Hoàng Tuấn Tú',   group: 'E' }
+  { key: 'R-4-2', name: 'Cao Minh Hưng', group: 'D' },
+  { key: 'R-4-3', name: 'Đỗ Thành Nam', group: 'D' },
+  { key: 'R-4-4', name: 'Đặng Đình Lâm', group: 'D' },
+  { key: 'R-4-5', name: 'Nguyễn Duy Mạnh', group: 'D' },
+  { key: 'R-4-6', name: 'Hồ Hải Anh', group: 'D' },
+  { key: 'R-4-7', name: 'Lê Khắc Tuyến', group: 'D' },
+  { key: 'R-4-8', name: 'Nguyễn Gia Huy', group: 'D' },
+  { key: 'R-4-9', name: 'Bùi Việt Hoàng', group: 'E' },
+  { key: 'R-4-10', name: 'Hoàng Tuấn Tú', group: 'E' }
 ];
 
 function createDefaultSeating(playersMap) {
@@ -269,12 +276,12 @@ function formatVnd(amount) {
 function getCheckinMeta(status, subName = '') {
   switch (status) {
     case 'checked_in': return { label: 'Đã check-in', badgeCls: 'badge-pass', selectCls: 'st-checked_in' };
-    case 'late':       return { label: 'Đến muộn', badgeCls: 'badge-pending', selectCls: 'st-late' };
-    case 'absent':     return { label: 'Vắng', badgeCls: 'badge-elim', selectCls: 'st-absent' };
-    case 'sub':        return { label: subName ? `Dự bị: ${subName}` : 'Dự bị', badgeCls: 'badge-playing', selectCls: 'st-sub' };
-    case 'dq':         return { label: 'Bị loại (DQ)', badgeCls: 'badge-elim', selectCls: 'st-absent' };
+    case 'late': return { label: 'Đến muộn', badgeCls: 'badge-pending', selectCls: 'st-late' };
+    case 'absent': return { label: 'Vắng', badgeCls: 'badge-elim', selectCls: 'st-absent' };
+    case 'sub': return { label: subName ? `Dự bị: ${subName}` : 'Dự bị', badgeCls: 'badge-playing', selectCls: 'st-sub' };
+    case 'dq': return { label: 'Bị loại (DQ)', badgeCls: 'badge-elim', selectCls: 'st-absent' };
     case 'pending':
-    default:           return { label: 'Chưa check-in', badgeCls: 'badge-neutral', selectCls: 'st-pending' };
+    default: return { label: 'Chưa check-in', badgeCls: 'badge-neutral', selectCls: 'st-pending' };
   }
 }
 
@@ -461,7 +468,8 @@ function createInitialState() {
       sidebarCollapsed: false,
       pinCode: 'dnutft2026',
       pinLocked: false,
-      defaultDeposit: 100000
+      defaultDeposit: 100000,
+      driveScriptUrl: DEFAULT_DRIVE_SCRIPT_URL
     },
     timer: {
       remainingSec: 300,
@@ -566,7 +574,7 @@ function migrateState(parsed) {
 function broadcastSync() {
   try {
     syncChannel?.postMessage({ type: 'STATE_UPDATED', ts: Date.now() });
-  } catch (e) {}
+  } catch (e) { }
 }
 
 let cloudPushTimer = null;
@@ -579,25 +587,165 @@ function getFirebaseEndpoint() {
 
 function buildLightweightCloudPayload() {
   const copy = deepClone(STATE);
-  // Strip heavy base64 screenshots from cloud payload so sync stays fast (<40KB)
+  // Strip only heavy inline base64 strings; keep lightweight Google Drive URLs (~80 bytes) so every device views proofs directly!
   [1, 2, 3, 4].forEach(rid => {
     (copy.rounds?.[rid]?.groups || []).forEach(g => {
       if (g.proofs) {
-        const metaOnly = {};
+        const cleaned = {};
         Object.entries(g.proofs).forEach(([k, v]) => {
-          metaOnly[k] = { ts: v.ts, top1Name: v.top1Name, note: v.note, hasImage: true };
+          const isRemoteUrl = typeof v.dataUrl === 'string' && /^https?:\/\//i.test(v.dataUrl);
+          cleaned[k] = {
+            dataUrl: isRemoteUrl ? v.dataUrl : null,
+            driveUrl: v.driveUrl || null,
+            fileId: v.fileId || null,
+            storage: isRemoteUrl ? (v.storage || 'drive') : 'local',
+            ts: v.ts,
+            top1Name: v.top1Name,
+            note: v.note || '',
+            hasImage: true
+          };
         });
-        g.proofs = metaOnly;
+        g.proofs = cleaned;
       }
     });
   });
-  (copy.violations || []).forEach(v => { if (v.evidenceImg) v.evidenceImg = null; });
+  (copy.violations || []).forEach(v => {
+    const isRemoteEv = typeof v.evidenceUrl === 'string' && /^https?:\/\//i.test(v.evidenceUrl);
+    if (!isRemoteEv && v.evidenceUrl) {
+      v.hasEvidence = true;
+      v.evidenceUrl = null;
+    }
+  });
   // Never expose referee PIN code or personal phone numbers to public cloud JSON
   if (copy.settings) delete copy.settings.pinCode;
   Object.values(copy.players || {}).forEach(p => { if (p) p.phone = ''; });
   copy.tacticalBoard = null;
   copy._cloudUpdatedAt = Date.now();
   return copy;
+}
+
+/* ==================== GOOGLE DRIVE PERMANENT STORAGE BRIDGE ==================== */
+let driveBackupTimer = null;
+
+function getDriveScriptUrl() {
+  return String(STATE?.settings?.driveScriptUrl || DEFAULT_DRIVE_SCRIPT_URL || '').trim();
+}
+
+async function driveBridgeRequest(payload) {
+  const url = getDriveScriptUrl();
+  if (!url) return { ok: false, error: 'Chưa cấu hình Google Apps Script Web App URL.' };
+  try {
+    // Use text/plain to avoid CORS preflight with Google Apps Script Web Apps
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    return JSON.parse(text);
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Lỗi kết nối Google Drive Apps Script.' };
+  }
+}
+
+async function uploadImageToDrive({ category, fileName, replacePrefix, dataUrl }) {
+  if (!getDriveScriptUrl()) return null;
+  const res = await driveBridgeRequest({
+    action: 'upload_image',
+    category: category || 'proofs',
+    fileName,
+    replacePrefix: replacePrefix || '',
+    dataUrl
+  });
+  if (res && res.ok && res.imageUrl) return res;
+  console.warn('Drive upload warning:', res?.error);
+  return null;
+}
+
+function deleteDriveFile(fileId) {
+  if (!fileId || !getDriveScriptUrl()) return;
+  driveBridgeRequest({ action: 'delete_file', fileId }).catch(() => {});
+}
+
+function scheduleDriveBackup() {
+  if (!getDriveScriptUrl()) return;
+  clearTimeout(driveBackupTimer);
+  driveBackupTimer = setTimeout(() => {
+    backupStateToDrive(false, true);
+  }, 4000);
+}
+
+async function backupStateToDrive(createSnapshot = false, silent = false) {
+  if (!getDriveScriptUrl()) {
+    if (!silent) showToast('Vui lòng dán URL Google Apps Script trong Cài đặt hệ thống trước.', 'warn');
+    return false;
+  }
+  const payload = buildLightweightCloudPayload();
+  // Include full player profiles (phone/msv/class) in private Drive backup for official BTC records
+  Object.values(payload.players || {}).forEach(p => {
+    const orig = STATE.players[p.id];
+    if (orig && orig.phone) p.phone = orig.phone;
+  });
+  const res = await driveBridgeRequest({
+    action: 'save_state',
+    createSnapshot: !!createSnapshot,
+    stateJson: JSON.stringify(payload, null, 2)
+  });
+  if (res && res.ok) {
+    if (!silent) {
+      const msg = res.snapshotName
+        ? `Đã sao lưu bản cố định lên Google Drive: ${res.snapshotName}`
+        : `Đã đồng bộ dữ liệu lên Google Drive (${res.savedAt || 'thành công'}).`;
+      showToast(msg, 'success');
+    }
+    return true;
+  }
+  if (!silent) showToast('Lỗi sao lưu Google Drive: ' + (res?.error || 'Không rõ'), 'error');
+  return false;
+}
+
+async function restoreStateFromDrive() {
+  if (typeof requirePinUnlocked === 'function' && !requirePinUnlocked()) return;
+  if (!getDriveScriptUrl()) {
+    showToast('Chưa có URL Google Apps Script trong Cài đặt hệ thống.', 'warn');
+    return;
+  }
+  if (!confirm('Khôi phục toàn bộ dữ liệu giải đấu từ file DAINAM_GAMES_2026_LIVE_STATE.json trên Google Drive? Dữ liệu hiện tại trên trình duyệt sẽ được thay thế.')) return;
+  showToast('Đang tải dữ liệu từ Google Drive...', 'info');
+  const res = await driveBridgeRequest({ action: 'load_state' });
+  if (!res || !res.ok || !res.stateJson) {
+    showToast('Không thể khôi phục từ Drive: ' + (res?.error || 'Không tìm thấy file.'), 'error');
+    return;
+  }
+  try {
+    const parsed = JSON.parse(res.stateJson);
+    if (!parsed || !parsed.players || !parsed.rounds) throw new Error('Cấu trúc dữ liệu không hợp lệ.');
+    const curDriveUrl = getDriveScriptUrl();
+    const curPin = STATE?.settings?.pinCode;
+    STATE = migrateState(parsed);
+    if (curDriveUrl) STATE.settings.driveScriptUrl = curDriveUrl;
+    if (curPin) STATE.settings.pinCode = curPin;
+    saveState();
+    if (typeof applyThemeUI === 'function') applyThemeUI();
+    if (typeof renderAll === 'function') renderAll();
+    showToast('Đã khôi phục toàn bộ dữ liệu từ Google Drive thành công.', 'success');
+  } catch (err) {
+    showToast('Lỗi đọc dữ liệu Drive: ' + err.message, 'error');
+  }
+}
+
+async function testDriveConnection() {
+  if (!getDriveScriptUrl()) {
+    showToast('Hãy dán URL Web App Google Apps Script vào ô trước khi kiểm tra.', 'warn');
+    return;
+  }
+  showToast('Đang kiểm tra kết nối Google Drive...', 'info');
+  const res = await driveBridgeRequest({ action: 'ping' });
+  if (res && res.ok) {
+    showToast(`Kết nối Google Drive thành công! Thư mục: "${res.folderName}"`, 'success');
+  } else {
+    showToast('Kết nối thất bại: ' + (res?.error || 'Kiểm tra lại URL Web App & quyền Anyone.'), 'error');
+  }
 }
 
 function scheduleCloudPush() {
@@ -617,8 +765,8 @@ function scheduleCloudPush() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(envelope)
-      }).catch(() => {});
-    } catch (e) {}
+      }).catch(() => { });
+    } catch (e) { }
   }, 350);
 }
 
@@ -667,7 +815,7 @@ async function pullCloudState(onApplied, options = {}) {
       });
     });
 
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); } catch (e) { }
     if (typeof onApplied === 'function') onApplied();
     return true;
   } catch (e) {
@@ -678,11 +826,14 @@ async function pullCloudState(onApplied, options = {}) {
 function saveState(skipCloud = false) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
-    broadcastSync();
-    if (!skipCloud) scheduleCloudPush();
   } catch (e) {
     console.warn('localStorage save failed:', e);
-    showToast('Bộ nhớ trình duyệt gần đầy (ảnh chụp quá nhiều). Hãy sao lưu JSON hoặc xóa bớt ảnh cũ.', 'error');
+    showToast('Bộ nhớ trình duyệt gần đầy (ảnh chụp quá nhiều). Hãy cấu hình Google Drive hoặc sao lưu JSON.', 'error');
+  }
+  broadcastSync();
+  if (!skipCloud) {
+    scheduleCloudPush();
+    scheduleDriveBackup();
   }
   updateHistoryButtons();
 }
@@ -808,5 +959,5 @@ function getPageUrl(pageBase, queryStr = '') {
       const clean = location.pathname.replace(/\/index\.html$/i, '/') + location.search + location.hash;
       history.replaceState(null, '', clean);
     }
-  } catch (e) {}
+  } catch (e) { }
 })();
