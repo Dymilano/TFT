@@ -784,7 +784,7 @@ function openPinModal() {
 
 function confirmPinUnlock() {
   const val = (document.getElementById('pinUnlockInput')?.value || '').trim();
-  const expected = String(STATE.settings.pinCode || '2026');
+  const expected = String(STATE.settings.pinCode || 'dnutft2026');
   if (val === expected) {
     STATE.settings.pinLocked = false;
     addAudit('SECURITY', 'Mở khóa quyền Trọng tài bằng mã PIN.');

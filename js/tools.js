@@ -476,7 +476,7 @@
     function openSettingsModal() {
       document.getElementById('setScale7').value = STATE.settings.scale7 || '8-2';
       const pinEl = document.getElementById('setPinCode');
-      if (pinEl) pinEl.value = STATE.settings.pinCode || '2026';
+      if (pinEl) pinEl.value = STATE.settings.pinCode || 'dnutft2026';
       openModal('modalSettings');
     }
 

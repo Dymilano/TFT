@@ -447,7 +447,7 @@ function createInitialState() {
   });
 
   return {
-    version: 7,
+    version: 8,
     settings: {
       scale7: '8-2',
       finalsFormat: 'checkmate',
@@ -459,7 +459,7 @@ function createInitialState() {
       timerDurationSec: 300,
       theme: 'dark',
       sidebarCollapsed: false,
-      pinCode: '2026',
+      pinCode: 'dnutft2026',
       pinLocked: false,
       defaultDeposit: 100000
     },
@@ -540,7 +540,10 @@ function migrateState(parsed) {
   if (prevVer < 7) {
     parsed.schedule = deepClone(DEFAULT_SCHEDULE);
   }
-  parsed.version = 7;
+  if (prevVer < 8 && (!parsed.settings.pinCode || parsed.settings.pinCode === '2026')) {
+    parsed.settings.pinCode = 'dnutft2026';
+  }
+  parsed.version = 8;
 
   [1, 2, 3, 4].forEach(rid => {
     (parsed.rounds?.[rid]?.groups || []).forEach(g => {
