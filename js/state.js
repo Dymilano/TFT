@@ -10,12 +10,14 @@ const SYNC_CHANNEL_NAME = 'dainam_games_2026_sync';
 // Để trống '' nếu chỉ chạy cục bộ trên 1 máy (localStorage + BroadcastChannel).
 const FIREBASE_DB_URL = 'https://tftdainamgame-default-rtdb.asia-southeast1.firebasedatabase.app';
 
+
+
 // LƯU TRỮ ẢNH MINH CHỨNG & DATA VĨNH VIỄN TRÊN GOOGLE DRIVE:
 // Thư mục đích: https://drive.google.com/drive/folders/1dFNetemnPAJBeGa0X_lCLGU2cgmPVZq5?usp=sharing
 const DRIVE_FOLDER_ID = '1dFNetemnPAJBeGa0X_lCLGU2cgmPVZq5';
 const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/1dFNetemnPAJBeGa0X_lCLGU2cgmPVZq5?usp=sharing';
 // Dán URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec) vào đây hoặc nhập trực tiếp trong "Cài đặt hệ thống"
-const DEFAULT_DRIVE_SCRIPT_URL = '';
+const DEFAULT_DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby4b2082XqVfmTPrG4TRuriPsNi0kuzQtcuw33JCLtczuno1oPePsFkx5FlpgXf7iV_Rw/exec';
 
 const EVENT_INFO = {
   date: 'Chủ nhật, ngày 06/12/2026',
@@ -560,6 +562,9 @@ function migrateState(parsed) {
       if (prof.phone && !p.phone) p.phone = prof.phone;
     });
   }
+  if (!parsed.settings.driveScriptUrl && DEFAULT_DRIVE_SCRIPT_URL) {
+    parsed.settings.driveScriptUrl = DEFAULT_DRIVE_SCRIPT_URL;
+  }
   parsed.version = 9;
 
   [1, 2, 3, 4].forEach(rid => {
@@ -664,7 +669,7 @@ async function uploadImageToDrive({ category, fileName, replacePrefix, dataUrl }
 
 function deleteDriveFile(fileId) {
   if (!fileId || !getDriveScriptUrl()) return;
-  driveBridgeRequest({ action: 'delete_file', fileId }).catch(() => {});
+  driveBridgeRequest({ action: 'delete_file', fileId }).catch(() => { });
 }
 
 function scheduleDriveBackup() {
