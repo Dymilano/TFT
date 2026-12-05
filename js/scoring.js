@@ -514,12 +514,15 @@ function checkDuplicatesInRound(roundId) {
 
 function advanceRound1To2() {
   if (!requirePinUnlocked()) return;
+  if (!isRound1OverallComplete()) {
+    if (!confirm('Cảnh báo: Vòng 1 chưa nhập đủ điểm tất cả 4 ván ở 5 bảng A–E.\n\nBạn có chắc vẫn muốn chốt Vòng 1 và chia bảng Vòng 2 ngay bây giờ?')) return;
+  }
   const dups = checkDuplicatesInRound(1);
   if (dups.length) {
     if (!confirm(`Cảnh báo: Còn lỗi trùng thứ hạng ở Vòng 1:\n- ${dups.slice(0, 5).join('\n- ')}\n\nBạn có chắc vẫn muốn chốt Vòng 1?`)) return;
   }
   if (STATE.rounds[2].groups.length > 0) {
-    if (!confirm('Vòng 2 đã có dữ liệu! Chốt lại Vòng 1 sẽ TẠO LẠI 4 bảng Vòng 2 (có thể Ctrl+Z để hoàn tác). Tiếp tục?')) return;
+    if (!confirm('Vòng 2 đã có dữ liệu! Chốt lại Vòng 1 sẽ TẠO LẠI 4 bảng Vòng 2 (Bảng A–D) và cập nhật lại Sơ đồ chỗ ngồi Vòng 2 (có thể Ctrl+Z để hoàn tác). Tiếp tục?')) return;
   }
 
   pushUndoSnapshot();
@@ -535,15 +538,17 @@ function advanceRound1To2() {
     buckets[gIdx].push(entry.pid);
   });
 
+  const r2Letters = ['A', 'B', 'C', 'D'];
   STATE.rounds[2].groups = buckets.map((pids, i) => {
+    const letter = r2Letters[i];
     const scores = {};
     pids.forEach(pid => { scores[pid] = [null, null, null, null]; });
     return {
-      id: `R2-${i + 1}`,
-      name: `Bảng ${i + 1}`,
-      shortName: `B${i + 1}`,
+      id: `R2-${letter}`,
+      name: `Bảng ${letter}`,
+      shortName: letter,
       size: pids.length,
-      roomId: `DNU-R2-0${i + 1}`,
+      roomId: `DNU-R2-${letter}`,
       roomPass: '2026',
       status: 'playing',
       playerIds: pids,
@@ -553,14 +558,25 @@ function advanceRound1To2() {
     };
   });
 
+  // Auto-arrange Round 2 seating chart:
+  // Bên Trái: Bảng A = Dãy 1 (Hàng 2..10), Bảng B = Dãy 4 (Hàng 2..10)
+  // Bên Phải: Bảng C = Dãy 1 (Hàng 2..10), Bảng D = Dãy 4 (Hàng 2..10)
+  if (!STATE.seating) STATE.seating = createDefaultSeating(STATE.players);
+  if (!STATE.seating.byRound) STATE.seating.byRound = { 1: deepClone(STATE.seating.assignments || {}), 2: {} };
+  const r2Seating = buildRound2SeatingAssignments(STATE.rounds[2].groups);
+  STATE.seating.byRound[2] = r2Seating;
+  STATE.seating.activeRound = 2;
+  STATE.seating.assignments = deepClone(r2Seating);
+  if (typeof seatingViewRound !== 'undefined') seatingViewRound = 2;
+
   STATE.rounds[1].locked = true;
   STATE.activeView = 'round';
   STATE.activeRound = 2;
-  STATE.activeSubTab = 'R2-1';
-  addAudit('ADVANCE', 'Chốt Vòng 1 & Chia 32 VĐV vào 4 Bảng Vòng 2 (Snake Seeding Zic-Zac).');
+  STATE.activeSubTab = 'R2-A';
+  addAudit('ADVANCE', 'Chốt Vòng 1 -> Chia 32 VĐV vào 4 Bảng Vòng 2 (A, B, C, D) & Tự động xếp sơ đồ chỗ ngồi Vòng 2 (Trái D1/D4, Phải D1/D4, Hàng 2-10).');
   saveState();
   renderAll();
-  showToast('Đã chốt Vòng 1 & chia 4 bảng Vòng 2 theo Snake Seeding!', 'success');
+  showToast('Đã chốt Vòng 1, chia 4 Bảng A–D Vòng 2 và tự động xếp sơ đồ chỗ ngồi Vòng 2!', 'success');
 }
 
 function advanceRound2To3() {
@@ -689,10 +705,12 @@ function evaluateViolationOutcome(pid, ruleCode, opts = {}) {
   const offenseCount = getPriorOffenseCount(pid, ruleCode) + 1;
   const lateOver30 = !!opts.lateOver30;
   const gameIdx = opts.gameIdx != null ? Number(opts.gameIdx) : 0;
+  const customFine = opts.customFine != null ? Number(opts.customFine) : 30000;
 
   let fineAmount = 0;
   let finePercent = 0;
   let voidGame = false;
+  let setLastPlace = false;
   let disqualify = false;
   let actionSummary = '';
   let severity = 'warn';
@@ -776,9 +794,50 @@ function evaluateViolationOutcome(pid, ruleCode, opts = {}) {
         actionSummary = `Lần ${offenseCount}: Loại khỏi giải (DQ)`;
       }
       break;
+
+    case 'TEAMING':
+      disqualify = true;
+      finePercent = 100;
+      fineAmount = baseDeposit;
+      severity = 'dq';
+      actionSummary = `Loại khỏi giải ngay lập tức (DQ) + Tịch thu 100% cọc (${formatVnd(baseDeposit)})`;
+      break;
+
+    case 'EARLY_FF':
+      setLastPlace = true;
+      fineAmount = Math.min(50000, Math.max(30000, customFine || 30000));
+      severity = 'fine';
+      actionSummary = `Hủy điểm Ván ${gameIdx + 1} (tính hạng 8) + Trừ ${formatVnd(fineAmount)} tiền cọc`;
+      break;
+
+    case 'BUG_ABUSE':
+      if (offenseCount === 1) {
+        setLastPlace = true;
+        finePercent = 50;
+        fineAmount = Math.round(baseDeposit * 0.5);
+        severity = 'fine';
+        actionSummary = `Lần 1: Tính hạng 8 Ván ${gameIdx + 1} + Trừ 50% cọc (${formatVnd(fineAmount)})`;
+      } else {
+        disqualify = true;
+        severity = 'dq';
+        actionSummary = `Tái phạm (Lần ${offenseCount}): Loại khỏi giải (DQ)`;
+      }
+      break;
+
+    case 'SCREEN_CHEAT':
+      if (offenseCount === 1) {
+        fineAmount = 30000;
+        severity = 'fine';
+        actionSummary = 'Lần 1: Cảnh cáo + Trừ 30.000đ tiền cọc';
+      } else {
+        disqualify = true;
+        severity = 'dq';
+        actionSummary = `Lần ${offenseCount}: Loại khỏi giải (DQ)`;
+      }
+      break;
   }
 
-  return { rule, offenseCount, baseDeposit, fineAmount, finePercent, voidGame, disqualify, actionSummary, severity };
+  return { rule, offenseCount, baseDeposit, fineAmount, finePercent, voidGame, setLastPlace, disqualify, actionSummary, severity };
 }
 
 function getPlayerViolationSummary(pid) {

@@ -119,7 +119,7 @@ function renderPlayerLookup() {
             </div>
           </div>
           <div style="padding:8px 10px;background:var(--bg-card);border:1px solid var(--border);border-radius:5px;">
-            <div style="font-size:10.5px;color:var(--text-muted);font-weight:700;text-transform:uppercase;">Vị trí chỗ ngồi (HT1 GD 2)</div>
+            <div style="font-size:10.5px;color:var(--text-muted);font-weight:700;text-transform:uppercase;">Vị trí chỗ ngồi ${seat ? `(Vòng ${seat.roundId} · Bảng ${escHtml(seat.groupLetter)})` : '(HT1 GD 1)'}</div>
             <div style="font-weight:800;color:var(--accent);margin-top:2px;">${seat ? escHtml(seat.label) : 'Chưa xếp chỗ'}</div>
             <div style="margin-top:4px;">
               ${seat ? `<button class="btn btn-xs btn-cyan" onclick="focusPlayerSeatInPortal('${p.id}')">Xem trên sơ đồ</button>` : ''}
@@ -599,9 +599,9 @@ function renderPlayerRulesTab(root) {
 function renderPlayerPenaltiesTab(root) {
   const rulesRows = PENALTY_RULES.map(r => `
     <tr>
-      <td class="rank-cell">${r.stt}</td>
-      <td class="text-left" style="font-weight:700;min-width:210px;">${escHtml(r.title)}</td>
-      <td class="text-left" style="color:var(--text-secondary);">${escHtml(r.summary)}</td>
+      <td class="rank-cell" style="vertical-align:top;">${r.stt}</td>
+      <td class="text-left" style="min-width:230px;vertical-align:top;line-height:1.45;">${formatPenaltyRuleTitleHtml(r)}</td>
+      <td class="text-left" style="color:var(--text-secondary);vertical-align:top;line-height:1.45;">${formatPenaltyRuleLinesHtml(r)}</td>
     </tr>
   `).join('');
 
@@ -633,6 +633,9 @@ function renderPlayerPenaltiesTab(root) {
             <thead><tr><th>STT</th><th class="text-left">Lỗi vi phạm</th><th class="text-left">Hình thức xử phạt chính thức</th></tr></thead>
             <tbody>${rulesRows}</tbody>
           </table>
+        </div>
+        <div class="alert-banner alert-gold" style="margin-top:12px;margin-bottom:0;font-style:italic;line-height:1.55;">
+          ${escHtml(PENALTY_FOOTNOTE)}
         </div>
       </div>
     </div>

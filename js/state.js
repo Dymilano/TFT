@@ -180,15 +180,68 @@ function createDefaultSeating(playersMap) {
     if (p.originalName) byName[p.originalName] = p.id;
     if (p.name) byName[p.name] = p.id;
   });
-  const assignments = {};
+  const r1Assignments = {};
   INITIAL_SEATING_LAYOUT.forEach(item => {
     const pid = byName[item.name];
-    if (pid) assignments[item.key] = pid;
+    if (pid) r1Assignments[item.key] = pid;
   });
   return {
-    venueTitle: 'SƠ ĐỒ CHỖ NGỒI HT1 GD 2',
-    assignments
+    venueTitle: 'SƠ ĐỒ CHỖ NGỒI HT1 GD 1',
+    activeRound: 1,
+    assignments: deepClone(r1Assignments),
+    byRound: {
+      1: r1Assignments,
+      2: {}
+    }
   };
+}
+
+// Round 2 vertical seating:
+// Bên Trái: Bảng A = Dãy 1 (Hàng 2..10), Bảng B = Dãy 4 (Hàng 2..10)
+// Bên Phải: Bảng C = Dãy 1 (Hàng 2..10), Bảng D = Dãy 4 (Hàng 2..10)
+const ROUND2_SEAT_COLUMNS = [
+  { letter: 'A', wing: 'L', col: 1, startRow: 2, endRow: 10 },
+  { letter: 'B', wing: 'L', col: 4, startRow: 2, endRow: 10 },
+  { letter: 'C', wing: 'R', col: 1, startRow: 2, endRow: 10 },
+  { letter: 'D', wing: 'R', col: 4, startRow: 2, endRow: 10 }
+];
+
+function buildRound2SeatingAssignments(r2Groups) {
+  const assignments = {};
+  (r2Groups || []).slice(0, 4).forEach((group, idx) => {
+    const spec = ROUND2_SEAT_COLUMNS[idx];
+    if (!spec) return;
+    let row = spec.startRow;
+    (group.playerIds || []).forEach(pid => {
+      if (row <= spec.endRow) {
+        assignments[`${spec.wing}-${spec.col}-${row}`] = pid;
+        row++;
+      }
+    });
+  });
+  return assignments;
+}
+
+function getPlayerRoundGroupLetter(pid, roundId = 1) {
+  if (roundId === 2 && STATE?.rounds?.[2]?.groups?.length) {
+    const letters = ['A', 'B', 'C', 'D'];
+    for (let i = 0; i < STATE.rounds[2].groups.length; i++) {
+      const g = STATE.rounds[2].groups[i];
+      if ((g.playerIds || []).includes(pid)) {
+        return letters[i] || g.shortName || 'A';
+      }
+    }
+  }
+  return STATE?.players?.[pid]?.initialGroup || 'A';
+}
+
+function getSeatingAssignmentsForRound(roundId = null) {
+  if (!STATE?.seating) return {};
+  const r = roundId || STATE.seating.activeRound || 1;
+  if (STATE.seating.byRound && STATE.seating.byRound[r]) {
+    return STATE.seating.byRound[r];
+  }
+  return r === 1 ? (STATE.seating.assignments || {}) : {};
 }
 
 function parseSeatKey(key) {
@@ -210,65 +263,148 @@ function parseSeatKey(key) {
   };
 }
 
-function getPlayerSeatInfo(pid) {
-  const assign = STATE?.seating?.assignments || {};
+function getPlayerSeatInfo(pid, roundId = null) {
+  const targetRound = roundId || STATE?.seating?.activeRound || (STATE?.rounds?.[2]?.groups?.length ? 2 : 1);
+  const assign = getSeatingAssignmentsForRound(targetRound);
   for (const [key, assignedPid] of Object.entries(assign)) {
-    if (assignedPid === pid) return parseSeatKey(key);
+    if (assignedPid === pid) {
+      const parsed = parseSeatKey(key);
+      if (parsed) {
+        parsed.roundId = targetRound;
+        parsed.groupLetter = getPlayerRoundGroupLetter(pid, targetRound);
+      }
+      return parsed;
+    }
   }
   return null;
 }
+
+const PENALTY_FOOTNOTE = 'Lưu ý: Trong mọi trường hợp phát sinh tranh chấp ngoài bảng quy định trên, quyết định của Ban Tổ Chức (BTC) Dainam Games là quyết định cuối cùng. Tiền cọc sẽ được hoàn trả 100% sau khi giải đấu kết thúc nếu VĐV không vi phạm các điều khoản tịch thu cọc.';
 
 const PENALTY_RULES = [
   {
     stt: 1,
     code: 'LATE',
     title: 'Đi muộn',
-    summary: 'Huỷ kết quả ván đấu đi muộn + trừ 20k từ cọc. Đi muộn sau 30p loại khỏi giải',
-    hasLateOption: true
+    summary: 'Huỷ kết quả ván đấu đi muộn + trừ 20k từ cọc. Đi muộn sau 30 phút loại khỏi giải.',
+    lines: ['Huỷ kết quả ván đấu đi muộn + trừ 20k từ cọc. Đi muộn sau 30 phút loại khỏi giải.'],
+    hasLateOption: true,
+    needsGame: true
   },
   {
     stt: 2,
     code: 'LEAVE_AREA',
     title: 'Tự ý rời khu vực thi đấu',
-    summary: 'Lần 1: Cảnh cáo | Lần 2: Trừ 30k từ cọc | Lần 3: Trừ 50k từ cọc | Tái phạm: Loại khỏi giải trừ 100% cọc'
+    summary: 'Lần 1: Cảnh cáo | Lần 2: Trừ 30k từ cọc | Lần 3: Trừ 50k từ cọc | Tái phạm: Loại khỏi giải + trừ 100% cọc',
+    lines: [
+      'Lần 1: Cảnh cáo',
+      'Lần 2: Trừ 30k từ cọc',
+      'Lần 3: Trừ 50k từ cọc',
+      'Tái phạm: Loại khỏi giải + trừ 100% cọc'
+    ]
   },
   {
     stt: 3,
     code: 'WRONG_ACC',
     title: 'Sử dụng sai tài khoản thi đấu',
-    summary: 'Lần 1: Cảnh cáo trừ 10k từ cọc | Lần 2: Trừ 30k từ cọc | Lần 3: Trừ 50k từ cọc | Tái phạm: Loại khỏi giải'
+    summary: 'Lần 1: Cảnh cáo + trừ 10k từ cọc | Lần 2: Trừ 30k từ cọc | Lần 3: Trừ 50k từ cọc | Tái phạm: Loại khỏi giải',
+    lines: [
+      'Lần 1: Cảnh cáo + trừ 10k từ cọc',
+      'Lần 2: Trừ 30k từ cọc',
+      'Lần 3: Trừ 50k từ cọc',
+      'Tái phạm: Loại khỏi giải'
+    ]
   },
   {
     stt: 4,
     code: 'IMPERSONATE',
     title: 'Nhờ người khác thi đấu',
-    summary: 'Loại khỏi giải'
+    summary: 'Loại khỏi giải',
+    lines: ['Loại khỏi giải']
   },
   {
     stt: 5,
     code: 'CHEAT_TOOL',
     title: 'Sử dụng phần mềm, công cụ thứ 3',
-    summary: 'Loại khỏi giải'
+    summary: 'Loại khỏi giải',
+    lines: ['Loại khỏi giải']
   },
   {
     stt: 6,
     code: 'SHARE_ACC',
     title: 'Chia sẻ thông tin tài khoản thi đấu trái phép',
-    summary: 'Loại khỏi giải'
+    summary: 'Loại khỏi giải',
+    lines: ['Loại khỏi giải']
   },
   {
     stt: 7,
     code: 'HARASSMENT',
-    title: 'Xúc phạm, quấy rối, đe doạ BTC, vđv, trọng tài',
-    summary: 'Lần 1: Cảnh cáo | Lần 2: Trừ 50% tiền cọc | Lần 3: Loại khỏi giải'
+    title: 'Xúc phạm, quấy rối, đe doạ BTC, VĐV, trọng tài',
+    summary: 'Lần 1: Cảnh cáo | Lần 2: Trừ 50% tiền cọc | Lần 3: Loại khỏi giải',
+    lines: [
+      'Lần 1: Cảnh cáo',
+      'Lần 2: Trừ 50% tiền cọc',
+      'Lần 3: Loại khỏi giải'
+    ]
   },
   {
     stt: 8,
     code: 'QUIT',
     title: 'Tự ý bỏ giải',
-    summary: 'Loại khỏi giải'
+    summary: 'Loại khỏi giải',
+    lines: ['Loại khỏi giải']
+  },
+  {
+    stt: 9,
+    code: 'TEAMING',
+    title: 'Bắt tay, dàn xếp tỷ số',
+    subDesc: 'Teaming / Win-trading / Cố tình "nhả" bài, bán đội hình dâng top/máu, giữ bài hộ nhau',
+    summary: 'Loại khỏi giải ngay lập tức + tịch thu 100% cọc',
+    lines: ['Loại khỏi giải ngay lập tức + tịch thu 100% cọc']
+  },
+  {
+    stt: 10,
+    code: 'EARLY_FF',
+    title: 'Tự ý đầu hàng (FF) sớm',
+    subDesc: 'Cấm FF dưới mọi hình thức hoặc chỉ được FF sau vòng 4-1',
+    summary: 'Hủy điểm ván đấu đó (tính hạng 8) + trừ 30k–50k tiền cọc',
+    lines: ['Hủy điểm ván đấu đó (tính hạng 8) + trừ 30k–50k tiền cọc'],
+    hasFineRange: true,
+    needsGame: true
+  },
+  {
+    stt: 11,
+    code: 'BUG_ABUSE',
+    title: 'Lợi dụng lỗi game (Bug Abuse)',
+    subDesc: 'Cố tình kích hoạt lỗi mùa giải để trục lợi',
+    summary: 'Lần 1: Tính hạng 8 ván đó + trừ 50% cọc | Tái phạm: Loại khỏi giải',
+    lines: [
+      'Lần 1: Tính hạng 8 ván đó + trừ 50% cọc',
+      'Tái phạm: Loại khỏi giải'
+    ],
+    needsGame: true
+  },
+  {
+    stt: 12,
+    code: 'SCREEN_CHEAT',
+    title: 'Gây mất trật tự, nhìn màn hình đối thủ',
+    subDesc: 'Screen Cheating / Ghosting / Nhắc bài bằng ký hiệu',
+    summary: 'Lần 1: Cảnh cáo + trừ 30k từ cọc | Lần 2: Loại khỏi giải',
+    lines: [
+      'Lần 1: Cảnh cáo + trừ 30k từ cọc',
+      'Lần 2: Loại khỏi giải'
+    ]
   }
 ];
+
+function formatPenaltyRuleTitleHtml(r) {
+  return `<strong>${escHtml(r.title)}</strong>${r.subDesc ? ` <span style="font-style:italic;font-weight:400;color:var(--text-muted);">(${escHtml(r.subDesc)})</span>` : ''}`;
+}
+
+function formatPenaltyRuleLinesHtml(r) {
+  const arr = (r.lines && r.lines.length) ? r.lines : [r.summary];
+  return arr.map(line => `<div style="padding:2px 0;">${escHtml(line)}</div>`).join('');
+}
 
 function formatVnd(amount) {
   const n = Math.round(Number(amount) || 0);
@@ -544,8 +680,17 @@ function migrateState(parsed) {
   if (!parsed.seating || !parsed.seating.assignments || !Object.keys(parsed.seating.assignments).length) {
     parsed.seating = createDefaultSeating(parsed.players);
   }
+  if (!parsed.seating.byRound) {
+    parsed.seating.byRound = {
+      1: deepClone(parsed.seating.assignments || {}),
+      2: (parsed.rounds?.[2]?.groups?.length ? buildRound2SeatingAssignments(parsed.rounds[2].groups) : {})
+    };
+  }
+  if (!parsed.seating.activeRound) {
+    parsed.seating.activeRound = (parsed.rounds?.[2]?.groups?.length && Object.keys(parsed.seating.byRound[2] || {}).length) ? 2 : 1;
+  }
   if (!parsed.seating.venueTitle) {
-    parsed.seating.venueTitle = 'SƠ ĐỒ CHỖ NGỒI HT1 GD 2';
+    parsed.seating.venueTitle = 'SƠ ĐỒ CHỖ NGỒI HT1 GD 1';
   }
   if (prevVer < 7) {
     parsed.schedule = deepClone(DEFAULT_SCHEDULE);

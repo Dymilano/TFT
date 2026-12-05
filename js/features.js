@@ -1098,18 +1098,26 @@ function openViolationModal(pid = null, preRuleCode = 'LATE') {
         </div>
       </div>
 
-      <!-- Options specifically for Rule 1: Late -->
-      <div id="violLateOptions" style="display:none;padding:10px 12px;background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;">
+      <!-- Options for game-linked rules (Rule 1 Late, Rule 10 Early FF, Rule 11 Bug Abuse) -->
+      <div id="violGameOptions" style="display:none;padding:10px 12px;background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;">
         <div style="display:grid;grid-template-columns:1.2fr 0.8fr 0.8fr;gap:10px;">
-          <div>
+          <div id="violLateTypeWrap">
             <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Mức độ đi muộn</label>
             <select id="violLateType" class="select-inline" style="width:100%;" onchange="refreshViolationPreview()">
               <option value="under30">Đi muộn dưới 30p (Huỷ ván + trừ 20k cọc)</option>
               <option value="over30">Đi muộn sau 30p (Loại khỏi giải)</option>
             </select>
           </div>
+          <div id="violFineRangeWrap" style="display:none;">
+            <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Mức trừ cọc (30k – 50k)</label>
+            <select id="violCustomFineSelect" class="select-inline" style="width:100%;" onchange="refreshViolationPreview()">
+              <option value="30000">Trừ 30.000đ tiền cọc</option>
+              <option value="40000">Trừ 40.000đ tiền cọc</option>
+              <option value="50000">Trừ 50.000đ tiền cọc</option>
+            </select>
+          </div>
           <div>
-            <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Vòng bị huỷ</label>
+            <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Vòng áp dụng</label>
             <select id="violRoundSelect" class="select-inline" style="width:100%;" onchange="refreshViolationPreview()">
               <option value="1" ${STATE.activeRound === 1 ? 'selected' : ''}>Vòng 1</option>
               <option value="2" ${STATE.activeRound === 2 ? 'selected' : ''}>Vòng 2</option>
@@ -1118,7 +1126,7 @@ function openViolationModal(pid = null, preRuleCode = 'LATE') {
             </select>
           </div>
           <div>
-            <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Ván đi muộn</label>
+            <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Ván vi phạm</label>
             <select id="violGameSelect" class="select-inline" style="width:100%;" onchange="refreshViolationPreview()">
               <option value="0">Ván 1</option>
               <option value="1">Ván 2</option>
@@ -1172,12 +1180,19 @@ function openViolationModal(pid = null, preRuleCode = 'LATE') {
 function refreshViolationPreview() {
   const pid = document.getElementById('violPidSelect')?.value;
   const ruleCode = document.getElementById('violRuleSelect')?.value;
-  const lateBox = document.getElementById('violLateOptions');
-  if (lateBox) lateBox.style.display = ruleCode === 'LATE' ? 'block' : 'none';
+  const rule = PENALTY_RULES.find(r => r.code === ruleCode);
+
+  const gameBox = document.getElementById('violGameOptions');
+  const lateWrap = document.getElementById('violLateTypeWrap');
+  const fineWrap = document.getElementById('violFineRangeWrap');
+  if (gameBox) gameBox.style.display = (rule && rule.needsGame) ? 'block' : 'none';
+  if (lateWrap) lateWrap.style.display = ruleCode === 'LATE' ? 'block' : 'none';
+  if (fineWrap) fineWrap.style.display = ruleCode === 'EARLY_FF' ? 'block' : 'none';
 
   const lateOver30 = document.getElementById('violLateType')?.value === 'over30';
   const gameIdx = Number(document.getElementById('violGameSelect')?.value || 0);
-  const out = evaluateViolationOutcome(pid, ruleCode, { lateOver30, gameIdx });
+  const customFine = Number(document.getElementById('violCustomFineSelect')?.value || 30000);
+  const out = evaluateViolationOutcome(pid, ruleCode, { lateOver30, gameIdx, customFine });
   const sum = getPlayerViolationSummary(pid);
   const nextRemaining = out.finePercent === 100
     ? 0
@@ -1234,11 +1249,12 @@ async function confirmApplyViolation() {
   const lateOver30 = ruleCode === 'LATE' && document.getElementById('violLateType')?.value === 'over30';
   const roundId = Number(document.getElementById('violRoundSelect')?.value || STATE.activeRound || 1);
   const gameIdx = Number(document.getElementById('violGameSelect')?.value || 0);
+  const customFine = Number(document.getElementById('violCustomFineSelect')?.value || 30000);
   const note = (document.getElementById('violNoteInput')?.value || '').trim();
   const referee = (document.getElementById('violRefInput')?.value || '').trim();
   const autoApply = document.getElementById('chkViolAutoApplyScore')?.checked;
 
-  const out = evaluateViolationOutcome(pid, ruleCode, { lateOver30, gameIdx });
+  const out = evaluateViolationOutcome(pid, ruleCode, { lateOver30, gameIdx, customFine });
   if (out.disqualify) {
     if (!confirm(`XÁC NHẬN LOẠI KHỎI GIẢI (DQ):\nTuyển thủ: ${getPlayerDisplayName(pid)}\nHình thức: ${out.actionSummary}\n\nTiếp tục áp dụng?`)) return;
   }
@@ -1290,14 +1306,14 @@ async function confirmApplyViolation() {
   STATE.violations.unshift(rec);
 
   if (autoApply) {
-    // 1. Void specific late game -> 0 pts
-    if (out.voidGame) {
+    // 1. Void specific late game -> 0 pts, OR set last place (rank 8 / group.size) for Early FF / Bug Abuse
+    if (out.voidGame || out.setLastPlace) {
       const rd = STATE.rounds[roundId];
       const gCount = getGroupGameCount(roundId);
       rd?.groups.forEach(g => {
         if (g.playerIds.includes(pid)) {
           ensureGroupScoreLengths(g, gCount);
-          if (gameIdx < gCount) g.scores[pid][gameIdx] = 0;
+          if (gameIdx < gCount) g.scores[pid][gameIdx] = out.setLastPlace ? g.size : 0;
         }
       });
     }
@@ -1404,13 +1420,13 @@ function renderPenaltiesView(root) {
   });
   const sumRefund = Math.max(0, sumDepositBase - sumFine);
 
-  // 1. Official 8-rule Regulation Table (verbatim from Dainam Games TFT Mobile sheet)
+  // 1. Official 12-rule Regulation Table (verbatim from Dainam Games TFT Mobile sheet)
   const rulesRows = PENALTY_RULES.map(r => `
     <tr>
-      <td class="rank-cell">${r.stt}</td>
-      <td class="text-left" style="font-weight:700;min-width:220px;">${escHtml(r.title)}</td>
-      <td class="text-left" style="color:var(--text-secondary);">${escHtml(r.summary)}</td>
-      <td><button class="btn btn-xs btn-red" onclick="openViolationModal(null,'${r.code}')">Áp dụng lỗi này</button></td>
+      <td class="rank-cell" style="vertical-align:top;">${r.stt}</td>
+      <td class="text-left" style="min-width:240px;vertical-align:top;line-height:1.45;">${formatPenaltyRuleTitleHtml(r)}</td>
+      <td class="text-left" style="color:var(--text-secondary);vertical-align:top;line-height:1.45;">${formatPenaltyRuleLinesHtml(r)}</td>
+      <td style="vertical-align:top;"><button class="btn btn-xs btn-red" onclick="openViolationModal(null,'${r.code}')">Áp dụng lỗi này</button></td>
     </tr>
   `).join('');
 
@@ -1521,6 +1537,9 @@ function renderPenaltiesView(root) {
             </thead>
             <tbody>${rulesRows}</tbody>
           </table>
+        </div>
+        <div class="alert-banner alert-gold" style="margin-top:12px;margin-bottom:0;font-style:italic;line-height:1.55;">
+          ${escHtml(PENALTY_FOOTNOTE)}
         </div>
       </div>
     </div>
