@@ -723,9 +723,9 @@ function evaluateViolationOutcome(pid, ruleCode, opts = {}) {
         actionSummary = 'Đi muộn sau 30 phút -> Loại khỏi giải (DQ)';
       } else {
         voidGame = true;
-        fineAmount = 20000;
+        fineAmount = 50000;
         severity = 'fine';
-        actionSummary = `Huỷ kết quả Ván ${gameIdx + 1} (0 điểm) + Trừ 20.000đ tiền cọc`;
+        actionSummary = `Huỷ kết quả Ván ${gameIdx + 1} (0 điểm) + Trừ 50.000đ tiền cọc`;
       }
       break;
 

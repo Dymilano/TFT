@@ -286,8 +286,8 @@ const PENALTY_RULES = [
     stt: 1,
     code: 'LATE',
     title: 'Đi muộn',
-    summary: 'Huỷ kết quả ván đấu đi muộn + trừ 20k từ cọc. Đi muộn sau 30 phút loại khỏi giải.',
-    lines: ['Huỷ kết quả ván đấu đi muộn + trừ 20k từ cọc. Đi muộn sau 30 phút loại khỏi giải.'],
+    summary: 'Huỷ kết quả ván đấu đi muộn + trừ 50k từ cọc. Đi muộn sau 30 phút loại khỏi giải.',
+    lines: ['Huỷ kết quả ván đấu đi muộn + trừ 50k từ cọc. Đi muộn sau 30 phút loại khỏi giải.'],
     hasLateOption: true,
     needsGame: true
   },

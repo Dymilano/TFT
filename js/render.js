@@ -706,9 +706,9 @@ function renderPacingBar() {
         </select>
         <select class="select-inline" onchange="changeFinalsGames(this.value)">
           ${fmt === 'checkmate'
-            ? [6, 7, 8].map(n => `<option value="${n}" ${gCnt === n ? 'selected' : ''}>Tối đa ${n} ván</option>`).join('')
-            : [4, 5].map(n => `<option value="${n}" ${gCnt === n ? 'selected' : ''}>Cố định ${n} ván</option>`).join('')
-          }
+        ? [6, 7, 8].map(n => `<option value="${n}" ${gCnt === n ? 'selected' : ''}>Tối đa ${n} ván</option>`).join('')
+        : [4, 5].map(n => `<option value="${n}" ${gCnt === n ? 'selected' : ''}>Cố định ${n} ván</option>`).join('')
+      }
         </select>
         <button class="btn btn-sm btn-gold" onclick="openLedDirect('celebration')">Mở LED Vinh Danh</button>
       </div>
@@ -1184,9 +1184,9 @@ function renderGroupView(root, rid, group) {
         </div>
         <div class="proof-thumb-area" onclick="${pr ? `openProofLightbox(${rid},'${group.id}',${g})` : `triggerProofFilePicker(${rid},'${group.id}',${g})`}">
           ${pr
-            ? `<img src="${pr.dataUrl}" alt="Ảnh Top 1 Ván ${g + 1}">`
-            : `<div class="proof-empty-text"><strong>Tải ảnh chụp màn hình Top 1</strong><br>Bấm chọn tệp, kéo thả ảnh vào đây<br>hoặc bấm "Dán Ctrl+V" bên dưới</div>`
-          }
+        ? `<img src="${pr.dataUrl}" alt="Ảnh Top 1 Ván ${g + 1}">`
+        : `<div class="proof-empty-text"><strong>Tải ảnh chụp màn hình Top 1</strong><br>Bấm chọn tệp, kéo thả ảnh vào đây<br>hoặc bấm "Dán Ctrl+V" bên dưới</div>`
+      }
         </div>
         <div class="proof-meta">
           <div>Top 1: <strong style="color:var(--text);">${escHtml(top1Name || 'Chưa ghi nhận')}</strong></div>
@@ -1213,9 +1213,9 @@ function renderGroupView(root, rid, group) {
   const finalsNoteHtml = isFinals ? `
     <div class="alert-banner alert-gold">
       ${isCheckmate
-        ? `<strong>Luật Checkmate ${STATE.settings.checkmateThreshold} điểm:</strong> Đạt từ ${STATE.settings.checkmateThreshold} điểm trở lên kích hoạt trạng thái CHECKMATE, sau đó giành thêm 1 Top 1 ở ván kế tiếp để VÔ ĐỊCH ngay lập tức.`
-        : `<strong>Thể thức Cộng điểm cố định (${gamesCount} ván):</strong> Tuyển thủ có tổng điểm cao nhất sau ${gamesCount} ván (phân định bằng Tiebreaker Riot) sẽ VÔ ĐỊCH.`
-      }
+      ? `<strong>Luật Checkmate ${STATE.settings.checkmateThreshold} điểm:</strong> Đạt từ ${STATE.settings.checkmateThreshold} điểm trở lên kích hoạt trạng thái CHECKMATE, sau đó giành thêm 1 Top 1 ở ván kế tiếp để VÔ ĐỊCH ngay lập tức.`
+      : `<strong>Thể thức Cộng điểm cố định (${gamesCount} ván):</strong> Tuyển thủ có tổng điểm cao nhất sau ${gamesCount} ván (phân định bằng Tiebreaker Riot) sẽ VÔ ĐỊCH.`
+    }
     </div>
   ` : '';
 

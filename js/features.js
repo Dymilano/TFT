@@ -1104,7 +1104,7 @@ function openViolationModal(pid = null, preRuleCode = 'LATE') {
           <div id="violLateTypeWrap">
             <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Mức độ đi muộn</label>
             <select id="violLateType" class="select-inline" style="width:100%;" onchange="refreshViolationPreview()">
-              <option value="under30">Đi muộn dưới 30p (Huỷ ván + trừ 20k cọc)</option>
+              <option value="under30">Đi muộn dưới 30p (Huỷ ván + trừ 50k cọc)</option>
               <option value="over30">Đi muộn sau 30p (Loại khỏi giải)</option>
             </select>
           </div>
