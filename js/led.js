@@ -565,6 +565,8 @@ window.addEventListener('DOMContentLoaded', () => {
   }, 500);
   // 4. Optional Firebase Realtime Database cloud sync (when FIREBASE_DB_URL is set)
   if (typeof pullCloudState === 'function' && getFirebaseEndpoint()) {
+    const syncEl = document.getElementById('ledSyncStatus');
+    if (syncEl) syncEl.textContent = 'SYNC: CLOUD LIVE';
     const applyCloudLed = () => {
       ledLastRawState = localStorage.getItem(STORAGE_KEY) || '';
       if (!LED_SCENE.manualOverride && STATE?.ledScene) {

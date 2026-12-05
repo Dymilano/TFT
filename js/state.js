@@ -8,7 +8,7 @@ const SYNC_CHANNEL_NAME = 'dainam_games_2026_sync';
 // ĐỒNG BỘ ĐA THIẾT BỊ (FIREBASE REALTIME DATABASE - MIỄN PHÍ):
 // Dán URL Realtime Database của bạn vào đây (VD: 'https://dainam-tft-default-rtdb.asia-southeast1.firebasedatabase.app')
 // Để trống '' nếu chỉ chạy cục bộ trên 1 máy (localStorage + BroadcastChannel).
-const FIREBASE_DB_URL = '';
+const FIREBASE_DB_URL = 'https://tftdainamgame-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 const EVENT_INFO = {
   date: 'Chủ nhật, ngày 06/12/2026',
@@ -593,26 +593,63 @@ function scheduleCloudPush() {
     try {
       const payload = buildLightweightCloudPayload();
       cloudLastUpdatedAt = payload._cloudUpdatedAt;
+      // Wrap as JSON string so Firebase RTDB never strips null scores or empty arrays
+      const envelope = {
+        updatedAt: cloudLastUpdatedAt,
+        json: JSON.stringify(payload)
+      };
       fetch(endpoint, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(envelope)
       }).catch(() => {});
     } catch (e) {}
   }, 350);
 }
 
-async function pullCloudState(onApplied) {
+async function pullCloudState(onApplied, options = {}) {
   const endpoint = getFirebaseEndpoint();
   if (!endpoint) return false;
   try {
     const res = await fetch(endpoint, { cache: 'no-store' });
     if (!res.ok) return false;
-    const remote = await res.json();
+    const raw = await res.json();
+    if (!raw) {
+      if (options.seedIfEmpty) scheduleCloudPush();
+      return false;
+    }
+    const remoteTs = Number(raw.updatedAt || raw._cloudUpdatedAt || 0);
+    if (remoteTs && remoteTs <= cloudLastUpdatedAt) return false;
+    const remote = typeof raw.json === 'string' ? JSON.parse(raw.json) : raw;
     if (!remote || !remote.players || !remote.rounds) return false;
-    if (remote._cloudUpdatedAt && remote._cloudUpdatedAt <= cloudLastUpdatedAt) return false;
-    cloudLastUpdatedAt = remote._cloudUpdatedAt || Date.now();
+    cloudLastUpdatedAt = remoteTs || Date.now();
+
+    // Preserve local full-resolution match proof images if already stored on this device
+    const localProofCache = {};
+    if (STATE?.rounds) {
+      [1, 2, 3, 4].forEach(rid => {
+        (STATE.rounds[rid]?.groups || []).forEach(g => {
+          if (g.proofs) {
+            Object.entries(g.proofs).forEach(([gi, pr]) => {
+              if (pr && pr.dataUrl) localProofCache[`${rid}|${g.id}|${gi}`] = pr.dataUrl;
+            });
+          }
+        });
+      });
+    }
+
     STATE = migrateState(remote);
+    [1, 2, 3, 4].forEach(rid => {
+      (STATE.rounds[rid]?.groups || []).forEach(g => {
+        if (g.proofs) {
+          Object.entries(g.proofs).forEach(([gi, pr]) => {
+            const cached = localProofCache[`${rid}|${g.id}|${gi}`];
+            if (cached && pr && !pr.dataUrl) pr.dataUrl = cached;
+          });
+        }
+      });
+    });
+
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); } catch (e) {}
     if (typeof onApplied === 'function') onApplied();
     return true;
@@ -649,7 +686,7 @@ function loadState() {
   }
   STATE = createInitialState();
   applyThemeUI();
-  saveState();
+  saveState(true);
 }
 
 function pushUndoSnapshot() {

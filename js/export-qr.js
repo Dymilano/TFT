@@ -824,6 +824,15 @@
       syncTimerFromState();
       renderAll();
 
+      // Pull live tournament state from Firebase (or seed initial state if database is empty)
+      if (typeof pullCloudState === 'function' && getFirebaseEndpoint()) {
+        pullCloudState(() => {
+          applyThemeUI();
+          syncTimerFromState();
+          renderAll();
+        }, { seedIfEmpty: true });
+      }
+
       const dz = document.getElementById('ocrDropzone');
       if (dz) {
         dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
