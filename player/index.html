@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CỔNG THÔNG TIN TUYỂN THỦ — DAINAM GAMES 2026 | TFT MOBILE</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="player-standalone">
+
+  <header class="player-header">
+    <div class="player-header-inner">
+      <div>
+        <div class="brand-kicker">DNU ESPORTS CLUB — CỔNG THÔNG TIN TUYỂN THỦ</div>
+        <div style="font-size:18px;font-weight:900;letter-spacing:0.4px;margin-top:2px;">GIẢI ESPORTS TFT MOBILE — DAINAM GAMES 2026</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="timer-pill" title="Đồng hồ đếm ngược tập trung">
+          <span class="timer-label">Tập trung</span>
+          <span class="timer-display" id="playerTimerDisplay">05:00</span>
+        </div>
+        <button class="btn btn-sm" id="btnThemeToggle" onclick="playerToggleTheme()">Giao diện: Tối</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="player-shell">
+    <!-- Official Event Time, Venue & Break Rules -->
+    <section class="card" style="margin-top:16px;margin-bottom:14px;border-left:4px solid var(--gold);">
+      <div class="card-body" style="padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between;font-size:12.5px;">
+        <div>
+          <span style="color:var(--text-muted);font-weight:700;text-transform:uppercase;font-size:10.5px;display:block;">Thời gian &amp; Địa điểm</span>
+          <strong style="color:var(--gold);">Chủ nhật, ngày 06/12/2026</strong> — <strong>Đại học Đại Nam (Hội trường 1, Giảng đường 1)</strong>
+        </div>
+        <div>
+          <span style="color:var(--text-muted);font-weight:700;text-transform:uppercase;font-size:10.5px;display:block;">Khung giờ thi đấu</span>
+          Check-in: <strong style="color:var(--accent);font-family:var(--font-mono);">08:00 – 08:30</strong> | Bắt đầu: <strong style="color:var(--emerald);font-family:var(--font-mono);">08:35</strong>
+        </div>
+        <div>
+          <span style="color:var(--text-muted);font-weight:700;text-transform:uppercase;font-size:10.5px;display:block;">Quy định thời gian nghỉ</span>
+          Cách 2 game nghỉ <strong>3 phút</strong> | Cách mỗi vòng nghỉ <strong>5 phút</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Personal Lookup -->
+    <section class="player-lookup-card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--accent);">Tra cứu nhanh tuyển thủ</div>
+        <input type="text" id="playerLookupInput" class="input-inline" style="flex:1;min-width:240px;font-family:inherit;"
+          placeholder="Nhập Họ tên, Riot ID (IGN) hoặc Mã sinh viên của bạn..." oninput="onPlayerLookup(this.value)">
+        <button class="btn btn-xs" onclick="clearPlayerLookup()">Xóa tìm kiếm</button>
+      </div>
+      <div id="playerLookupResult"></div>
+    </section>
+
+    <!-- Main 4 Portal Tabs -->
+    <nav class="player-tabs" id="playerMainTabs">
+      <button class="player-tab-btn active" data-tab="standings" onclick="switchPlayerTab('standings')">Bảng đấu &amp; Xếp hạng</button>
+      <button class="player-tab-btn" data-tab="seating" onclick="switchPlayerTab('seating')">Sơ đồ chỗ ngồi</button>
+      <button class="player-tab-btn" data-tab="rules" onclick="switchPlayerTab('rules')">Luật thi đấu &amp; Giải thưởng</button>
+      <button class="player-tab-btn" data-tab="penalties" onclick="switchPlayerTab('penalties')">Quy định xử phạt</button>
+    </nav>
+
+    <!-- Tab View Content -->
+    <div id="playerViewRoot"></div>
+  </main>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <!-- Shared Read-Only Core + Player Portal Controller -->
+  <script src="../js/state.js"></script>
+  <script src="../js/scoring.js"></script>
+  <script src="../js/seating.js"></script>
+  <script src="../js/broadcast.js"></script>
+  <script src="../js/player.js"></script>
+</body>
+</html>

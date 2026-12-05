@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DAINAM GAMES 2026 — TFT Mobile Tournament Operations | DNU Esports Club</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
+
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-kicker">DNU ESPORTS CLUB</div>
+      <div class="brand-title">DAINAM GAMES 2026</div>
+      <div class="brand-sub">CN 06/12/2026 • HT1 GD 1</div>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+
+    <div class="sidebar-footer">
+      <span>Hệ thống Trọng tài</span>
+      <button class="btn btn-xs" onclick="toggleSidebar()">Ẩn menu</button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN SHELL ==================== -->
+  <div class="main-shell">
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <button class="btn btn-sm" onclick="toggleSidebar()">Menu</button>
+        <div class="topbar-view-title" id="topbarViewTitle">TỔNG QUAN 5 BẢNG ĐẤU — DAINAM GAMES 2026</div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="timer-pill" title="Đồng hồ đếm ngược tập trung vào phòng (tự đồng bộ sang trang LED)">
+          <span class="timer-label">Tập trung</span>
+          <span class="timer-display" id="headerTimerDisplay">05:00</span>
+          <button class="btn btn-xs btn-emerald" id="btnTimerToggle" onclick="toggleTimer()">Chạy</button>
+          <button class="btn btn-xs" onclick="resetTimer(180)" title="Nghỉ 3 phút sau mỗi 2 game">3p</button>
+          <button class="btn btn-xs" onclick="resetTimer(300)" title="Nghỉ 5 phút giữa mỗi vòng">5p</button>
+        </div>
+
+        <button class="btn btn-sm" id="btnUndo" onclick="undoAction()" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button>
+        <button class="btn btn-sm" id="btnRedo" onclick="redoAction()" title="Làm lại (Ctrl+Y)">Làm lại</button>
+        <button class="btn btn-sm" id="btnPinToggle" onclick="togglePinLock()">Khóa PIN</button>
+        <button class="btn btn-sm" id="btnThemeToggle" onclick="toggleTheme()">Giao diện: Tối</button>
+        <button class="btn btn-sm btn-gold" onclick="openLedModal()">Màn hình LED</button>
+        <button class="btn btn-sm btn-cyan" onclick="openPlayerPortal()">Trang Player</button>
+      </div>
+    </header>
+
+    <main class="main-container" id="mainContainer">
+      <section class="kpi-strip" id="kpiStrip"></section>
+      <div class="pacing-bar" id="pacingBar"></div>
+      <div id="viewRoot"></div>
+    </main>
+  </div>
+</div>
+
+<!-- ==================== MODAL: LED STAGE LINK LAUNCHER ==================== -->
+<div class="modal-backdrop" id="modalLedLink" onclick="backdropClose(event,'modalLedLink')">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-header">
+      <h2>MỞ TRANG TRÌNH CHIẾU MÀN HÌNH LED RIÊNG BIỆT</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalLedLink')">Đóng</button>
+    </div>
+    <div class="modal-body" id="ledLinkBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modalLedLink')">Đóng</button>
+      <button class="btn btn-sm btn-gold" onclick="launchLedPage()">Mở trang LED ngay</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: MATCH PROOF SCREENSHOT LIGHTBOX ==================== -->
+<div class="modal-backdrop" id="modalProofLightbox" onclick="backdropClose(event,'modalProofLightbox')">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="proofLightboxTitle">ẢNH MINH CHỨNG VÁN ĐẤU</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalProofLightbox')">Đóng</button>
+    </div>
+    <div class="modal-body" id="proofLightboxBody"></div>
+    <div class="modal-footer" id="proofLightboxFooter"></div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: QUICK SCORE ENTRY ==================== -->
+<div class="modal-backdrop" id="modalQuickEntry" onclick="backdropClose(event,'modalQuickEntry')">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="quickEntryTitle">NHẬP ĐIỂM NHANH (CHỌN LẦN LƯỢT TOP 1 ĐẾN TOP 8)</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalQuickEntry')">Đóng</button>
+    </div>
+    <div class="modal-body" id="quickEntryBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="clearQuickEntry()">Chọn lại</button>
+      <button class="btn btn-sm btn-gold" onclick="applyQuickEntry()">Lưu kết quả ván đấu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: PLAYER EDITOR & PENALTY ==================== -->
+<div class="modal-backdrop" id="modalPlayerEdit" onclick="backdropClose(event,'modalPlayerEdit')">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h2 id="playerEditTitle">HỒ SƠ TUYỂN THỦ &amp; ĐIỀU CHỈNH ĐIỂM</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalPlayerEdit')">Đóng</button>
+    </div>
+    <div class="modal-body" id="playerEditBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modalPlayerEdit')">Hủy</button>
+      <button class="btn btn-sm btn-gold" onclick="savePlayerEditModal()">Lưu thay đổi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: PIN LOCK ==================== -->
+<div class="modal-backdrop" id="modalPin" onclick="backdropClose(event,'modalPin')">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+      <h2>XÁC THỰC MÃ PIN TỔNG TRỌNG TÀI</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalPin')">Đóng</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
+        Nhập mã PIN để mở khóa quyền chỉnh sửa giải đấu (mặc định: <strong>2026</strong>).
+      </p>
+      <input type="password" id="pinUnlockInput" class="input-inline" maxlength="8" style="width:180px;text-align:center;font-size:20px;letter-spacing:6px;" placeholder="••••" onkeydown="if(event.key==='Enter') confirmPinUnlock()">
+      <div id="pinErrorMsg" style="color:var(--red);font-size:12px;font-weight:700;margin-top:8px;min-height:18px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modalPin')">Hủy</button>
+      <button class="btn btn-sm btn-gold" onclick="confirmPinUnlock()">Mở khóa</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: VIOLATION & PENALTY RECORDING ==================== -->
+<div class="modal-backdrop" id="modalViolation" onclick="backdropClose(event,'modalViolation')">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <h2>LẬP BIÊN BẢN XỬ PHẠT — DAINAM GAMES TFT MOBILE</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalViolation')">Đóng</button>
+    </div>
+    <div class="modal-body" id="violationModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modalViolation')">Hủy</button>
+      <button class="btn btn-sm btn-red" onclick="confirmApplyViolation()">Xác nhận áp dụng xử phạt</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: PLAYER SPOTLIGHT CARD ==================== -->
+<div class="modal-backdrop" id="modalSpotlight" onclick="backdropClose(event,'modalSpotlight')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>THÔNG SỐ PHONG ĐỘ TUYỂN THỦ (PLAYER SPOTLIGHT)</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalSpotlight')">Đóng</button>
+    </div>
+    <div class="modal-body" id="spotlightBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-sm btn-red" onclick="openViolationFromSpotlight()">Xử phạt VĐV</button>
+      <button class="btn btn-sm btn-cyan" onclick="editCurrentSpotlightPlayer()">Sửa hồ sơ / Phạt điểm</button>
+      <button class="btn btn-sm btn-gold" onclick="exportSpotlightPng()">Tải ảnh thẻ PNG</button>
+      <button class="btn btn-sm" onclick="closeModal('modalSpotlight')">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: MC / CASTER CONTROL PANEL ==================== -->
+<div class="modal-backdrop" id="modalCaster" onclick="backdropClose(event,'modalCaster')">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <h2>BẢNG ĐIỀU KHIỂN MC / CASTER — KỊCH BẢN &amp; ĐIỂM AN TOÀN</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalCaster')">Đóng</button>
+    </div>
+    <div class="modal-body" id="casterBody"></div>
+    <div class="modal-footer">
+      <label style="display:inline-flex;align-items:center;gap:6px;margin-right:auto;font-size:13px;cursor:pointer;">
+        <input type="checkbox" id="chkShowScenarios" onchange="toggleShowScenarios(this.checked)">
+        Hiển thị kịch bản điểm an toàn ngay dưới tên tuyển thủ trên BXH
+      </label>
+      <button class="btn btn-sm btn-cyan" onclick="renderCasterModal()">Làm mới</button>
+      <button class="btn btn-sm" onclick="closeModal('modalCaster')">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: AI OCR SCAN ==================== -->
+<div class="modal-backdrop" id="modalOcr" onclick="backdropClose(event,'modalOcr')">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <h2>NHẬP ĐIỂM TỪ ẢNH TỔNG KẾT (OCR SCAN)</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalOcr')">Đóng</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;">
+        <div class="room-field">
+          <label>Bảng đấu</label>
+          <select class="select-inline" id="ocrGroupSelect" onchange="onOcrTargetChange()"></select>
+        </div>
+        <div class="room-field">
+          <label>Ván số</label>
+          <select class="select-inline" id="ocrGameSelect"></select>
+        </div>
+        <button class="btn btn-sm btn-gold" id="btnRunTesseract" onclick="runOcrScan()">Quét OCR tự động</button>
+        <button class="btn btn-sm btn-cyan" onclick="document.getElementById('ocrFileInput').click()">Chọn ảnh</button>
+        <input type="file" id="ocrFileInput" accept="image/*" style="display:none" onchange="handleOcrFile(this.files[0])">
+        <span id="ocrStatusText" style="font-size:12px;color:var(--accent);font-weight:600;margin-left:auto;">Dán ảnh bằng Ctrl+V — tự động lưu làm ảnh minh chứng ván đấu khi áp dụng</span>
+      </div>
+
+      <div class="ocr-grid">
+        <div>
+          <div class="ocr-dropzone" id="ocrDropzone" onclick="document.getElementById('ocrFileInput').click()">
+            <div id="ocrPlaceholder">
+              <div style="font-weight:700;margin-bottom:4px;">Dán ảnh (Ctrl+V), kéo thả hoặc bấm chọn ảnh chụp tổng kết</div>
+              <div style="font-size:12px;color:var(--text-muted);">Hỗ trợ khớp tự động cả Họ tên thật và Riot ID (IGN)</div>
+            </div>
+            <img id="ocrPreviewImg" class="ocr-preview-img" alt="Ảnh bảng tổng kết">
+          </div>
+
+          <div style="margin-top:12px;">
+            <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:5px;">
+              Văn bản nhận diện / Dán danh sách tên theo thứ tự Top 1 đến Top 8 (Offline):
+            </label>
+            <textarea id="ocrRawText" rows="5" class="input-inline" style="width:100%;font-size:12px;line-height:1.4;resize:vertical;" placeholder="Kết quả OCR sẽ hiện ở đây — hoặc dán trực tiếp 7-8 dòng tên / Riot ID từ Top 1 đến Top 8..."></textarea>
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <button class="btn btn-xs btn-cyan" onclick="matchOcrTextToRanks()">Khớp tên &amp; IGN tự động</button>
+              <button class="btn btn-xs" onclick="clearOcrMapping()">Xóa chọn lại</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12px;color:var(--gold);text-transform:uppercase;">KẾT QUẢ KHỚP THỨ HẠNG (TOP 1 – 8)</strong>
+            <span style="font-size:11.5px;color:var(--text-muted);">Kiểm tra lại trước khi áp dụng</span>
+          </div>
+          <div id="ocrRankMappingList"></div>
+          <div style="margin-top:10px;">
+            <div style="font-size:11.5px;color:var(--text-muted);font-weight:600;margin-bottom:6px;">Chọn nhanh VĐV còn trống theo thứ tự Top 1 → 8:</div>
+            <div id="ocrQuickPickChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modalOcr')">Hủy</button>
+      <button class="btn btn-sm btn-emerald" onclick="applyOcrToScores()">Áp dụng điểm &amp; Lưu ảnh minh chứng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: TACTICAL WHITEBOARD ==================== -->
+<div class="modal-backdrop" id="modalTactical" onclick="backdropClose(event,'modalTactical')">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>BẢNG VẼ CHIẾN THUẬT &amp; GHI CHÚ</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalTactical')">Đóng</button>
+    </div>
+    <div class="modal-body">
+      <div class="board-toolbar">
+        <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Màu bút</span>
+        <button class="color-swatch active" style="background:#eab308" onclick="setBoardColor('#eab308',this)"></button>
+        <button class="color-swatch" style="background:#38bdf8" onclick="setBoardColor('#38bdf8',this)"></button>
+        <button class="color-swatch" style="background:#10b981" onclick="setBoardColor('#10b981',this)"></button>
+        <button class="color-swatch" style="background:#ef4444" onclick="setBoardColor('#ef4444',this)"></button>
+        <button class="color-swatch" style="background:#ffffff" onclick="setBoardColor('#ffffff',this)"></button>
+        <button class="btn btn-xs" id="btnBoardEraser" onclick="toggleBoardEraser()">Tẩy</button>
+        <label style="font-size:11.5px;color:var(--text-muted);display:inline-flex;align-items:center;gap:5px;margin-left:6px;">
+          Cỡ nét <input type="range" id="boardSize" min="2" max="18" value="4" style="width:74px;">
+        </label>
+        <label style="font-size:11.5px;color:var(--text-secondary);display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin-left:6px;">
+          <input type="checkbox" id="chkBoardHex" checked onchange="redrawTacticalBg()"> Lưới TFT (4x7)
+        </label>
+        <div style="margin-left:auto;display:flex;gap:6px;">
+          <button class="btn btn-xs" onclick="undoTacticalStroke()">Hoàn nét</button>
+          <button class="btn btn-xs btn-red" onclick="clearTacticalBoard()">Xóa bảng</button>
+          <button class="btn btn-xs btn-gold" onclick="downloadTacticalPng()">Tải PNG</button>
+        </div>
+      </div>
+      <div class="tactical-canvas-wrap">
+        <canvas id="tacticalCanvas"></canvas>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm btn-emerald" onclick="saveTacticalBoard(); closeModal('modalTactical');">Lưu &amp; Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: QR CODE & EXPORT / IMPORT ==================== -->
+<div class="modal-backdrop" id="modalQrExport" onclick="backdropClose(event,'modalQrExport')">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>MÃ QR TRA CỨU, XUẤT ẢNH PNG &amp; SAO LƯU DỮ LIỆU</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalQrExport')">Đóng</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;" class="qr-export-grid">
+        <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center;">
+          <h3 style="font-size:12.5px;color:var(--gold);text-transform:uppercase;margin-bottom:10px;">MÃ QR TRA CỨU BXH (OFFLINE)</h3>
+          <div style="display:flex;justify-content:center;margin:10px 0;">
+            <canvas id="modalQrCanvas" width="220" height="220" style="background:#fff;padding:8px;border-radius:6px;border:1px solid var(--border-strong);"></canvas>
+          </div>
+          <div style="text-align:left;margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+            <label style="font-size:11.5px;color:var(--text-muted);font-weight:700;">Chế độ mã hóa QR</label>
+            <select class="select-inline" id="qrModeSelect" onchange="updateQrSettings()" style="width:100%;">
+              <option value="auto_text">Văn bản BXH Top hiện tại (Quét offline đọc ngay)</option>
+              <option value="player_portal">Liên kết Trang Player (/player — Web / LAN)</option>
+              <option value="public_link">Liên kết trang xem nhanh (#public=...)</option>
+              <option value="custom_url">Đường dẫn URL công khai tùy chỉnh</option>
+            </select>
+            <input type="text" id="qrCustomUrlInput" class="input-inline" style="width:100%;display:none;" placeholder="https://example.com/dainam-games-2026" oninput="updateQrSettings()">
+            <div id="qrContentPreview" style="font-size:11px;color:var(--text-muted);background:var(--bg-input);padding:7px;border-radius:5px;border:1px solid var(--border);max-height:74px;overflow-y:auto;font-family:var(--font-mono);white-space:pre-wrap;word-break:break-all;"></div>
+            <div style="display:flex;gap:8px;justify-content:center;margin-top:4px;">
+              <button class="btn btn-sm btn-gold" onclick="downloadQrPng()">Tải ảnh QR (PNG)</button>
+              <button class="btn btn-sm btn-cyan" onclick="copyQrPayload()">Sao chép nội dung</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;">
+            <h3 style="font-size:12.5px;color:var(--text);text-transform:uppercase;margin-bottom:6px;">XUẤT ẢNH BXH ĐỘ PHÂN GIẢI CAO (PNG 1920x1080)</h3>
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Xuất ảnh bảng xếp hạng chuẩn 16:9 để trình chiếu hoặc đăng bài truyền thông.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-sm btn-gold" onclick="exportCurrentLeaderboardPng()">Xuất bảng đang xem</button>
+              <button class="btn btn-sm btn-cyan" onclick="exportRound1OverallPng()">Xuất BXH Tổng 37 VĐV</button>
+            </div>
+          </div>
+
+          <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;">
+            <h3 style="font-size:12.5px;color:var(--text);text-transform:uppercase;margin-bottom:8px;">XUẤT BÁO CÁO EXCEL (.CSV UTF-8)</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-sm btn-emerald" onclick="exportCsv('current')">Xuất CSV Vòng hiện tại</button>
+              <button class="btn btn-sm" onclick="exportCsv('all')">Xuất CSV Toàn giải (4 Vòng)</button>
+            </div>
+          </div>
+
+          <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;">
+            <h3 style="font-size:12.5px;color:var(--text);text-transform:uppercase;margin-bottom:8px;">SAO LƯU &amp; PHỤC HỒI TOÀN BỘ (.JSON)</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-sm btn-cyan" onclick="exportJsonBackup()">Tải file sao lưu (.JSON)</button>
+              <button class="btn btn-sm" onclick="document.getElementById('jsonImportInput').click()">Phục hồi từ (.JSON)</button>
+              <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none" onchange="importJsonBackup(this.files[0])">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: AUDIT LOG ==================== -->
+<div class="modal-backdrop" id="modalAudit" onclick="backdropClose(event,'modalAudit')">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>NHẬT KÝ CHỈNH SỬA (AUDIT LOG)</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalAudit')">Đóng</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <input type="text" id="auditFilterInput" class="input-inline" style="flex:1;min-width:200px;" placeholder="Tìm theo tên VĐV, bảng đấu, thao tác..." oninput="renderAuditModal()">
+        <button class="btn btn-sm btn-emerald" onclick="exportAuditCsv()">Xuất Nhật ký (.CSV)</button>
+      </div>
+      <div id="auditLogList" style="max-height:55vh;overflow-y:auto;border:1px solid var(--border);border-radius:6px;background:var(--bg-surface);"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: SETTINGS ==================== -->
+<div class="modal-backdrop" id="modalSettings" onclick="backdropClose(event,'modalSettings')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>CÀI ĐẶT GIẢI ĐẤU &amp; CÔNG CỤ TỔNG TRỌNG TÀI</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalSettings')">Đóng</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;padding:12px;">
+        <label style="display:block;font-size:11.5px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:6px;">Thang điểm bảng 7 người (Bảng C, D, E — Vòng 1)</label>
+        <select class="select-inline" id="setScale7" style="width:100%;" onchange="changeScale7(this.value)">
+          <option value="8-2">8 - 7 - 6 - 5 - 4 - 3 - 2 (Khuyến nghị: Công bằng khi so điểm liên bảng)</option>
+          <option value="7-1">7 - 6 - 5 - 4 - 3 - 2 - 1 (Thang điểm rút gọn theo số người trong sảnh)</option>
+        </select>
+      </div>
+
+      <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;padding:12px;">
+        <label style="display:block;font-size:11.5px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;margin-bottom:6px;">Mã PIN bảo vệ chế độ Trọng tài</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="setPinCode" class="input-inline" maxlength="8" style="width:140px;" placeholder="2026" onchange="updatePinCode(this.value)">
+          <span style="font-size:12px;color:var(--text-muted);">Khóa quyền sửa điểm khi cần tránh bấm nhầm.</span>
+        </div>
+      </div>
+
+      <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:8px;">Đồng bộ hồ sơ 37 VĐV từ Data/data.xlsx</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn btn-sm btn-cyan" onclick="resyncProfilesFromData()">Cập nhật lại hồ sơ (SĐT, MSV, Lớp, IGN)</button>
+          <button class="btn btn-sm" onclick="resetAllCheckinsToPending()">Đặt lại tất cả về Chưa check-in</button>
+        </div>
+      </div>
+
+      <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:700;color:var(--emerald);text-transform:uppercase;margin-bottom:8px;">Dữ liệu mẫu kiểm thử trước giờ đấu</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn btn-sm btn-cyan" onclick="loadSampleScores(3)">Nạp điểm mẫu Vòng 1 (3 ván)</button>
+          <button class="btn btn-sm btn-emerald" onclick="loadSampleScores(4)">Nạp đủ 4 ván Vòng 1</button>
+        </div>
+      </div>
+
+      <div style="background:var(--red-soft);border:1px solid rgba(239,68,68,0.35);border-radius:6px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:700;color:var(--red);text-transform:uppercase;margin-bottom:6px;">Đặt lại toàn bộ giải đấu</div>
+        <button class="btn btn-sm btn-red" onclick="resetFullTournament()">Reset về danh sách gốc 37 VĐV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: SUB PLAYER EDITOR ==================== -->
+<div class="modal-backdrop" id="modalSub" onclick="backdropClose(event,'modalSub')">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <h2>QUẢN LÝ CHECK-IN / TUYỂN THỦ DỰ BỊ</h2>
+      <button class="btn btn-sm btn-red" onclick="closeModal('modalSub')">Đóng</button>
+    </div>
+    <div class="modal-body" id="subModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modalSub')">Hủy</button>
+      <button class="btn btn-sm btn-gold" onclick="saveSubModal()">Lưu thay đổi</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="js/state.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/seating.js"></script>
+<script src="js/render.js"></script>
+<script src="js/features.js"></script>
+<script src="js/broadcast.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/export-qr.js"></script>
+</body>
+</html>

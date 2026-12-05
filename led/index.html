@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LED STAGE — DAINAM GAMES 2026 | DNU ESPORTS CLUB</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+
+<body class="led-standalone">
+
+  <canvas id="ledFireworksCanvas"></canvas>
+
+  <!-- ==================== STAGE HEADER ==================== -->
+  <header class="led-stage-header">
+    <div>
+      <div class="led-brand-kicker">CHỦ NHẬT 06/12/2026 • ĐẠI HỌC ĐẠI NAM — HỘI TRƯỜNG 1, GIẢNG ĐƯỜNG 1</div>
+      <div class="led-brand-title">DAINAM GAMES 2026</div>
+      <div class="led-brand-sub" id="ledStageSubtitle">TỔNG QUAN 5 BẢNG ĐẤU VÒNG 1</div>
+    </div>
+
+    <div class="led-clock-panel">
+      <div class="led-clock-label">ĐỒNG HỒ TẬP TRUNG VÀO PHÒNG</div>
+      <div class="led-clock-time" id="ledBigClock">05:00</div>
+    </div>
+
+    <div class="led-qr-box">
+      <canvas id="ledStageQrCanvas" width="96" height="96"></canvas>
+      <div>
+        <div style="font-size:11px;font-weight:800;color:#eab308;letter-spacing:0.8px;text-transform:uppercase;">TRA CỨU
+          BXH</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:2px;max-width:110px;line-height:1.3;">Quét mã QR bằng điện
+          thoại</div>
+        <div id="ledSyncStatus" style="font-size:10px;color:#10b981;font-weight:700;margin-top:6px;">SYNC: LIVE</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== STAGE BODY ==================== -->
+  <main class="led-stage-body" id="ledStageBody"></main>
+
+  <!-- ==================== DISCRETE STAGE CONTROL DOCK (HOVER TO SHOW) ==================== -->
+  <div class="led-dock" id="ledDock">
+    <select class="select-inline" id="ledDockScene" onchange="ledSwitchScene(this.value)">
+      <option value="poster">5 Bảng A–E</option>
+      <option value="overall">BXH Tổng </option>
+      <option value="group">Bảng chi tiết</option>
+      <option value="rooms">Mã phòng &amp; Đồng hồ</option>
+      <option value="finals">Chung Kết Tổng</option>
+      <option value="celebration">Vinh Danh &amp; Pháo Hoa</option>
+    </select>
+    <select class="select-inline" id="ledDockGroup" onchange="ledSwitchGroup(this.value)"
+      style="display:none;"></select>
+    <button class="btn btn-xs btn-emerald" id="ledDockTimerBtn" onclick="ledToggleTimer()">Chạy đồng hồ</button>
+    <button class="btn btn-xs" onclick="ledResetTimer(180)">Nghỉ 3p</button>
+    <button class="btn btn-xs" onclick="ledResetTimer(300)">Nghỉ 5p</button>
+    <button class="btn btn-xs btn-cyan" onclick="ledToggleFullscreen()">Toàn màn hình</button>
+    <button class="btn btn-xs" onclick="window.location.href=getPageUrl('')">Về trang Trọng tài</button>
+  </div>
+
+  <!-- Shared Core Modules + Dedicated LED Stage Controller -->
+  <script src="../js/state.js"></script>
+  <script src="../js/scoring.js"></script>
+  <script src="../js/broadcast.js"></script>
+  <script src="../js/export-qr.js"></script>
+  <script src="../js/led.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,5 @@
+# Keep raw Excel spreadsheets with personal phone numbers out of public GitHub repo
+Data/
+*.xlsx
+.DS_Store
+Thumbs.db
