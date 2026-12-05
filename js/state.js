@@ -580,6 +580,9 @@ function buildLightweightCloudPayload() {
     });
   });
   (copy.violations || []).forEach(v => { if (v.evidenceImg) v.evidenceImg = null; });
+  // Never expose referee PIN code or personal phone numbers to public cloud JSON
+  if (copy.settings) delete copy.settings.pinCode;
+  Object.values(copy.players || {}).forEach(p => { if (p) p.phone = ''; });
   copy.tacticalBoard = null;
   copy._cloudUpdatedAt = Date.now();
   return copy;
@@ -638,7 +641,9 @@ async function pullCloudState(onApplied, options = {}) {
       });
     }
 
+    const localPin = STATE?.settings?.pinCode;
     STATE = migrateState(remote);
+    if (localPin) STATE.settings.pinCode = localPin;
     [1, 2, 3, 4].forEach(rid => {
       (STATE.rounds[rid]?.groups || []).forEach(g => {
         if (g.proofs) {

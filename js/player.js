@@ -656,6 +656,79 @@ function renderPlayerPenaltiesTab(root) {
   `;
 }
 
+/* ==================== ANTI-DEVTOOLS / F12 GUARD (PLAYER PORTAL ONLY) ==================== */
+(function initPlayerDevToolsGuard() {
+  // 1. Block right-click context menu outside text inputs
+  document.addEventListener('contextmenu', e => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault();
+  });
+
+  // 2. Block F12, Ctrl+Shift+I/J/C/K, Cmd+Option+I/J/C/U, Ctrl+U, Ctrl+S
+  document.addEventListener('keydown', e => {
+    const k = (e.key || '').toUpperCase();
+    const ctrlOrCmd = e.ctrlKey || e.metaKey;
+    const isF12 = k === 'F12' || e.keyCode === 123;
+    const isDevCombo = ctrlOrCmd && e.shiftKey && (k === 'I' || k === 'J' || k === 'C' || k === 'K');
+    const isMacDevCombo = e.metaKey && e.altKey && (k === 'I' || k === 'J' || k === 'C' || k === 'U');
+    const isViewSourceOrSave = ctrlOrCmd && !e.shiftKey && (k === 'U' || k === 'S');
+
+    if (isF12 || isDevCombo || isMacDevCombo || isViewSourceOrSave) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof showToast === 'function') {
+        showToast('Chức năng nhà phát triển bị hạn chế trên Cổng Tuyển thủ.', 'warn');
+      }
+      return false;
+    }
+  }, true);
+
+  // 3. Detect docked DevTools on desktop viewports & mask portal until closed
+  let guardOverlay = null;
+  function setDevToolsBlocked(blocked) {
+    const shell = document.querySelector('.player-shell');
+    if (blocked) {
+      if (!guardOverlay) {
+        guardOverlay = document.createElement('div');
+        guardOverlay.id = 'playerDevtoolsGuard';
+        guardOverlay.style.cssText = [
+          'position:fixed;inset:0;z-index:99999;background:rgba(7,12,24,0.97);',
+          'display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;'
+        ].join('');
+        guardOverlay.innerHTML = `
+          <div style="max-width:460px;background:#0e172a;border:1px solid #ef4444;border-top:4px solid #ef4444;border-radius:8px;padding:24px 22px;color:#f1f5f9;">
+            <div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#ef4444;text-transform:uppercase;">CẢNH BÁO BẢO MẬT CỔNG TUYỂN THỦ</div>
+            <h2 style="font-size:18px;font-weight:800;margin:8px 0 10px;">Chế độ nhà phát triển (DevTools) đang mở</h2>
+            <p style="font-size:13px;color:#94a3b8;line-height:1.55;">
+              Vui lòng đóng cửa sổ DevTools (F12 / Inspect) để tiếp tục xem Bảng đấu, Sơ đồ chỗ ngồi và Luật thi đấu DAINAM GAMES 2026.
+            </p>
+          </div>
+        `;
+        document.body.appendChild(guardOverlay);
+      }
+      guardOverlay.style.display = 'flex';
+      if (shell) shell.style.visibility = 'hidden';
+    } else {
+      if (guardOverlay) guardOverlay.style.display = 'none';
+      if (shell) shell.style.visibility = '';
+    }
+  }
+
+  function checkDockedDevTools() {
+    // Only apply outer/inner size delta check on desktop screens (avoid false positives on mobile zoom/bars)
+    if (window.screen && window.screen.width < 900) return;
+    const widthDiff = Math.abs((window.outerWidth || 0) - (window.innerWidth || 0));
+    const heightDiff = Math.abs((window.outerHeight || 0) - (window.innerHeight || 0));
+    const threshold = 170;
+    const opened = widthDiff > threshold || heightDiff > threshold;
+    setDevToolsBlocked(opened);
+  }
+
+  window.addEventListener('resize', checkDockedDevTools);
+  setInterval(checkDockedDevTools, 1000);
+})();
+
 /* ==================== LIVE SYNC BOOTSTRAP ==================== */
 function reloadPlayerPortal(fromRemote = false) {
   const raw = localStorage.getItem(STORAGE_KEY) || '';
