@@ -684,82 +684,49 @@ function renderPlayerPenaltiesTab(root) {
     }
   }, true);
 
-  // 3. Detect docked & undocked DevTools -> wipe rendered DOM + freeze inspection + prevent overlay deletion
+  // 3. Detect docked DevTools on desktop viewports & mask portal until closed
   let guardOverlay = null;
-  let isBlockedNow = false;
-
-  function ensureGuardOverlay() {
-    if (!guardOverlay || !document.body.contains(guardOverlay)) {
-      guardOverlay = document.createElement('div');
-      guardOverlay.id = 'playerDevtoolsGuard';
-      guardOverlay.style.cssText = [
-        'position:fixed;inset:0;z-index:99999;background:rgba(7,12,24,0.98);',
-        'display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;'
-      ].join('');
-      guardOverlay.innerHTML = `
-        <div style="max-width:460px;background:#0e172a;border:1px solid #ef4444;border-top:4px solid #ef4444;border-radius:8px;padding:24px 22px;color:#f1f5f9;">
-          <div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#ef4444;text-transform:uppercase;">CẢNH BÁO BẢO MẬT CỔNG TUYỂN THỦ</div>
-          <h2 style="font-size:18px;font-weight:800;margin:8px 0 10px;">Chế độ nhà phát triển (DevTools) đang mở</h2>
-          <p style="font-size:13px;color:#94a3b8;line-height:1.55;">
-            Nội dung trang đã được tạm khóa. Vui lòng đóng hoàn toàn cửa sổ DevTools (F12 / Inspect) rồi tải lại trang để tiếp tục xem Bảng đấu và Sơ đồ chỗ ngồi.
-          </p>
-        </div>
-      `;
-      document.body.appendChild(guardOverlay);
-    }
-    guardOverlay.style.display = 'flex';
-  }
-
   function setDevToolsBlocked(blocked) {
     const shell = document.querySelector('.player-shell');
-    const viewRoot = document.getElementById('playerViewRoot');
-    const lookupRes = document.getElementById('playerLookupResult');
     if (blocked) {
-      isBlockedNow = true;
-      ensureGuardOverlay();
-      if (shell) shell.style.display = 'none';
-      if (viewRoot) viewRoot.innerHTML = '';
-      if (lookupRes) lookupRes.innerHTML = '';
-      try { console.clear(); } catch (e) {}
-    } else if (isBlockedNow) {
-      isBlockedNow = false;
+      if (!guardOverlay) {
+        guardOverlay = document.createElement('div');
+        guardOverlay.id = 'playerDevtoolsGuard';
+        guardOverlay.style.cssText = [
+          'position:fixed;inset:0;z-index:99999;background:rgba(7,12,24,0.97);',
+          'display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;'
+        ].join('');
+        guardOverlay.innerHTML = `
+          <div style="max-width:460px;background:#0e172a;border:1px solid #ef4444;border-top:4px solid #ef4444;border-radius:8px;padding:24px 22px;color:#f1f5f9;">
+            <div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#ef4444;text-transform:uppercase;">CẢNH BÁO BẢO MẬT CỔNG TUYỂN THỦ</div>
+            <h2 style="font-size:18px;font-weight:800;margin:8px 0 10px;">Chế độ nhà phát triển (DevTools) đang mở</h2>
+            <p style="font-size:13px;color:#94a3b8;line-height:1.55;">
+              Vui lòng đóng cửa sổ DevTools (F12 / Inspect) để tiếp tục xem Bảng đấu, Sơ đồ chỗ ngồi và Luật thi đấu DAINAM GAMES 2026.
+            </p>
+          </div>
+        `;
+        document.body.appendChild(guardOverlay);
+      }
+      guardOverlay.style.display = 'flex';
+      if (shell) shell.style.visibility = 'hidden';
+    } else {
       if (guardOverlay) guardOverlay.style.display = 'none';
-      if (shell) shell.style.display = '';
-      if (typeof renderPlayerView === 'function') renderPlayerView();
+      if (shell) shell.style.visibility = '';
     }
   }
 
-  // Re-attach guard immediately if someone tries to remove it in Elements tab
-  if (typeof MutationObserver !== 'undefined') {
-    const obs = new MutationObserver(() => {
-      if (isBlockedNow) ensureGuardOverlay();
-    });
-    window.addEventListener('DOMContentLoaded', () => {
-      obs.observe(document.body, { childList: true, attributes: true, subtree: false });
-    });
-  }
-
-  function detectDevTools() {
-    // 1. Desktop docked-panel size delta check
-    let opened = false;
-    if (!window.screen || window.screen.width >= 900) {
-      const widthDiff = Math.abs((window.outerWidth || 0) - (window.innerWidth || 0));
-      const heightDiff = Math.abs((window.outerHeight || 0) - (window.innerHeight || 0));
-      if (widthDiff > 170 || heightDiff > 170) opened = true;
-    }
-
-    // 2. Debugger timing trap (catches undocked DevTools windows & pauses DevTools console/sources)
-    if (!window.screen || window.screen.width >= 900) {
-      const t0 = performance.now();
-      (function () {}).constructor('debugger')();
-      if (performance.now() - t0 > 80) opened = true;
-    }
-
+  function checkDockedDevTools() {
+    // Only apply outer/inner size delta check on desktop screens (avoid false positives on mobile zoom/bars)
+    if (window.screen && window.screen.width < 900) return;
+    const widthDiff = Math.abs((window.outerWidth || 0) - (window.innerWidth || 0));
+    const heightDiff = Math.abs((window.outerHeight || 0) - (window.innerHeight || 0));
+    const threshold = 170;
+    const opened = widthDiff > threshold || heightDiff > threshold;
     setDevToolsBlocked(opened);
   }
 
-  window.addEventListener('resize', detectDevTools);
-  setInterval(detectDevTools, 800);
+  window.addEventListener('resize', checkDockedDevTools);
+  setInterval(checkDockedDevTools, 1000);
 })();
 
 /* ==================== LIVE SYNC BOOTSTRAP ==================== */
@@ -774,12 +741,12 @@ function reloadPlayerPortal(fromRemote = false) {
 
 window.addEventListener('DOMContentLoaded', () => {
   reloadPlayerPortal(false);
-  const onCloudApplied = () => {
-    updatePlayerClock();
-    renderPlayerView();
-  };
   if (typeof pullCloudState === 'function') {
-    pullCloudState(onCloudApplied, { publicOnly: true });
+    pullCloudState(() => {
+      playerLastRaw = localStorage.getItem(STORAGE_KEY) || '';
+      updatePlayerClock();
+      renderPlayerView();
+    });
   }
   if (syncChannel) syncChannel.onmessage = () => reloadPlayerPortal(true);
   window.addEventListener('storage', e => {
@@ -790,9 +757,13 @@ window.addEventListener('DOMContentLoaded', () => {
     const curRaw = localStorage.getItem(STORAGE_KEY) || '';
     if (curRaw !== playerLastRaw) reloadPlayerPortal(true);
   }, 600);
-  if (typeof getFirebaseEndpoint === 'function' && getFirebaseEndpoint(true)) {
+  if (typeof getFirebaseEndpoint === 'function' && getFirebaseEndpoint()) {
     setInterval(() => {
-      pullCloudState(onCloudApplied, { publicOnly: true });
+      pullCloudState(() => {
+        playerLastRaw = localStorage.getItem(STORAGE_KEY) || '';
+        updatePlayerClock();
+        renderPlayerView();
+      });
     }, 3000);
   }
 });

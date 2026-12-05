@@ -560,15 +560,14 @@ function broadcastSync() {
 let cloudPushTimer = null;
 let cloudLastUpdatedAt = 0;
 
-function getFirebaseEndpoint(isPublicOnly = false) {
+function getFirebaseEndpoint() {
   const base = (FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
-  if (!base) return '';
-  return isPublicOnly ? `${base}/dainam2026_public.json` : `${base}/dainam2026_state.json`;
+  return base ? `${base}/dainam2026_state.json` : '';
 }
 
-function buildLightweightCloudPayload(isPublicOnly = false) {
+function buildLightweightCloudPayload() {
   const copy = deepClone(STATE);
-  // Strip heavy base64 screenshots from cloud payload so sync stays fast (<30KB)
+  // Strip heavy base64 screenshots from cloud payload so sync stays fast (<40KB)
   [1, 2, 3, 4].forEach(rid => {
     (copy.rounds?.[rid]?.groups || []).forEach(g => {
       if (g.proofs) {
@@ -578,67 +577,46 @@ function buildLightweightCloudPayload(isPublicOnly = false) {
         });
         g.proofs = metaOnly;
       }
-      // On the public Player feed, completely remove Room ID & Password so even Network/DevTools sees nothing
-      if (isPublicOnly) {
-        g.roomId = '';
-        g.roomPass = '';
-      }
     });
   });
   (copy.violations || []).forEach(v => { if (v.evidenceImg) v.evidenceImg = null; });
-  // Never expose referee PIN code or personal phone numbers to cloud JSON
+  // Never expose referee PIN code or personal phone numbers to public cloud JSON
   if (copy.settings) delete copy.settings.pinCode;
   Object.values(copy.players || {}).forEach(p => { if (p) p.phone = ''; });
-  if (isPublicOnly) {
-    copy.auditLog = [];
-    copy.disputes = [];
-  }
   copy.tacticalBoard = null;
   copy._cloudUpdatedAt = Date.now();
   return copy;
 }
 
 function scheduleCloudPush() {
-  const staffEndpoint = getFirebaseEndpoint(false);
-  const publicEndpoint = getFirebaseEndpoint(true);
-  if (!staffEndpoint) return;
+  const endpoint = getFirebaseEndpoint();
+  if (!endpoint) return;
   clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(() => {
     try {
-      const now = Date.now();
-      cloudLastUpdatedAt = now;
-
-      const staffPayload = buildLightweightCloudPayload(false);
-      staffPayload._cloudUpdatedAt = now;
-      fetch(staffEndpoint, {
+      const payload = buildLightweightCloudPayload();
+      cloudLastUpdatedAt = payload._cloudUpdatedAt;
+      // Wrap as JSON string so Firebase RTDB never strips null scores or empty arrays
+      const envelope = {
+        updatedAt: cloudLastUpdatedAt,
+        json: JSON.stringify(payload)
+      };
+      fetch(endpoint, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ updatedAt: now, json: JSON.stringify(staffPayload) })
-      }).catch(() => {});
-
-      const publicPayload = buildLightweightCloudPayload(true);
-      publicPayload._cloudUpdatedAt = now;
-      fetch(publicEndpoint, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ updatedAt: now, json: JSON.stringify(publicPayload) })
+        body: JSON.stringify(envelope)
       }).catch(() => {});
     } catch (e) {}
   }, 350);
 }
 
 async function pullCloudState(onApplied, options = {}) {
-  const isPublicOnly = !!options.publicOnly;
-  const endpoint = getFirebaseEndpoint(isPublicOnly);
+  const endpoint = getFirebaseEndpoint();
   if (!endpoint) return false;
   try {
-    let res = await fetch(endpoint, { cache: 'no-store' });
-    let raw = res.ok ? await res.json() : null;
-    // Fallback to main node once if public node hasn't been seeded yet
-    if (!raw && isPublicOnly) {
-      const fallbackRes = await fetch(getFirebaseEndpoint(false), { cache: 'no-store' });
-      raw = fallbackRes.ok ? await fallbackRes.json() : null;
-    }
+    const res = await fetch(endpoint, { cache: 'no-store' });
+    if (!res.ok) return false;
+    const raw = await res.json();
     if (!raw) {
       if (options.seedIfEmpty) scheduleCloudPush();
       return false;
@@ -666,11 +644,6 @@ async function pullCloudState(onApplied, options = {}) {
     const localPin = STATE?.settings?.pinCode;
     STATE = migrateState(remote);
     if (localPin) STATE.settings.pinCode = localPin;
-    if (isPublicOnly) {
-      [1, 2, 3, 4].forEach(rid => {
-        (STATE.rounds?.[rid]?.groups || []).forEach(g => { g.roomId = ''; g.roomPass = ''; });
-      });
-    }
     [1, 2, 3, 4].forEach(rid => {
       (STATE.rounds[rid]?.groups || []).forEach(g => {
         if (g.proofs) {
@@ -682,9 +655,7 @@ async function pullCloudState(onApplied, options = {}) {
       });
     });
 
-    if (!isPublicOnly) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); } catch (e) {}
-    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); } catch (e) {}
     if (typeof onApplied === 'function') onApplied();
     return true;
   } catch (e) {
