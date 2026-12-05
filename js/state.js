@@ -53,7 +53,7 @@ const INITIAL_ROSTER = {
 const INITIAL_PLAYER_PROFILES = {
   // Bảng A
   'Nguyễn Văn Tuấn Anh': { phone: '0975375480', className: 'KT 20-01', studentId: '2074030006', ign: 'Ông Trùm Mafia#8386' },
-  'Nguyễn Hữu Tuấn':     { phone: '0389262569', className: '', studentId: '', ign: 'Demon small#0018' },
+  'Nguyễn Hữu Tuấn':     { phone: '0389262569', className: 'TCNH 1902', studentId: '1974020132', ign: 'Demon small#0018' },
   'Trịnh Đăng Phi':      { phone: '0979762006', className: 'Dược 18-02 - Khoa Dược', studentId: '1875020170', ign: 'qhwngdz#2007' },
   'Nguyễn Đức Lâm':      { phone: '0326174150', className: 'CNTT 18-04', studentId: '1871020352', ign: '6226#aaaa' },
   'Phan Hiệp Quyền':     { phone: '0362963756', className: 'Cko19-07', studentId: '1971030323', ign: 'Phan phq#1307' },
@@ -64,7 +64,7 @@ const INITIAL_PLAYER_PROFILES = {
   // Bảng B
   'Phạm Anh Đức':         { phone: '0378396335', className: 'Yk 19-03', studentId: '1975030054', ign: 'Dzs1tg#1301' },
   'Trần Văn Quyền':       { phone: '0399883663', className: 'Dược - 18-02', studentId: '1875020184', ign: 'Quyendz#12116' },
-  'Nguyễn Đại Nghĩa':     { phone: '0388113160', className: '', studentId: '', ign: 'Nghia1342#5654' },
+  'Nguyễn Đại Nghĩa':     { phone: '0388113160', className: 'TCNH 1902', studentId: '1974020093', ign: 'Nghia1342#5654' },
   'Võ Minh Hiếu':         { phone: '0389198185', className: 'TĐH 20-03 - Khoa Công Nghệ Bán Dẫn', studentId: '2071080057', ign: 'hiếu wae tàu# CBI' },
   'Trương Gia Bình':      { phone: '0977928225', className: 'YK1701', studentId: '1775030017', ign: 'FyN#3939' },
   'Nguyễn Mạnh Tuấn':     { phone: '0904352101', className: 'Ngôn ngữ và văn hóa Trung Quốc', studentId: '1977021326', ign: 'Hiệp sĩ gấu' },
@@ -86,7 +86,7 @@ const INITIAL_PLAYER_PROFILES = {
   'Đặng Đình Lâm':   { phone: '0869887128', className: '20-04 CNTT', studentId: '2071020114', ign: 'EmKoYêuAnhNữaRồi#2112' },
   'Nguyễn Duy Mạnh': { phone: '0386609204', className: 'CNTT 17-09', studentId: '1771020463', ign: 'mn1#1703' },
   'Hồ Hải Anh':      { phone: '0962695188', className: 'TT K20-10', studentId: '2077020026', ign: 'EmHoaTFT#6789' },
-  'Lê Khắc Tuyến':   { phone: '0354098072', className: '', studentId: '', ign: 'I miss Her#LKTT' },
+  'Lê Khắc Tuyến':   { phone: '0354098072', className: 'Marketing 18-01', studentId: '1871020642', ign: 'I miss Her#LKTT' },
   'Nguyễn Gia Huy':  { phone: '0977712297', className: '20-07 NN và VH Trung Quốc', studentId: '2077020255', ign: 'Hyunn#22082' },
 
   // Bảng E
@@ -96,7 +96,7 @@ const INITIAL_PLAYER_PROFILES = {
   'Đoàn Duy Mạnh':      { phone: '0975815342', className: 'CNTT 19-08', studentId: '1971020309', ign: 'Anh trai nb#2007' },
   'Phạm Thu Hà':        { phone: '0363460233', className: 'TT18-26 Khoa Ngôn ngữ và Văn hoá Trung Quốc', studentId: '1877020300', ign: '吃分不吃鸡' },
   'Bùi Việt Hoàng':     { phone: '0934546383', className: '1904 QTKD', studentId: '1774010116', ign: 'Sủi Dìn#TFT' },
-  'Hoàng Tuấn Tú':      { phone: '0368350068', className: '', studentId: '', ign: 'Đứa con Hư#1232' }
+  'Hoàng Tuấn Tú':      { phone: '0368350068', className: 'TCNH 1902', studentId: '1974020130', ign: 'Đứa con Hư#1232' }
 };
 
 const DEFAULT_SCHEDULE = [
@@ -447,7 +447,7 @@ function createInitialState() {
   });
 
   return {
-    version: 8,
+    version: 9,
     settings: {
       scale7: '8-2',
       finalsFormat: 'checkmate',
@@ -543,7 +543,16 @@ function migrateState(parsed) {
   if (prevVer < 8 && (!parsed.settings.pinCode || parsed.settings.pinCode === '2026')) {
     parsed.settings.pinCode = 'dnutft2026';
   }
-  parsed.version = 8;
+  if (prevVer < 9) {
+    Object.values(parsed.players || {}).forEach(p => {
+      const prof = INITIAL_PLAYER_PROFILES[p.originalName] || INITIAL_PLAYER_PROFILES[p.name] || {};
+      if (prof.studentId && !p.studentId) p.studentId = prof.studentId;
+      if (prof.className && !p.className) p.className = prof.className;
+      if (prof.ign && !p.ign) p.ign = prof.ign;
+      if (prof.phone && !p.phone) p.phone = prof.phone;
+    });
+  }
+  parsed.version = 9;
 
   [1, 2, 3, 4].forEach(rid => {
     (parsed.rounds?.[rid]?.groups || []).forEach(g => {
