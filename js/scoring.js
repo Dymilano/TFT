@@ -837,6 +837,15 @@ function evaluateViolationOutcome(pid, ruleCode, opts = {}) {
       break;
   }
 
+  // Mọi trường hợp bị Loại khỏi giải (DQ — bao gồm Tự ý bỏ giải, đi muộn >30p, gian lận...) đều trừ 100% cọc ngay lập tức
+  if (disqualify && fineAmount < baseDeposit) {
+    finePercent = 100;
+    fineAmount = baseDeposit;
+    if (!actionSummary.includes('100%')) {
+      actionSummary += ` + Trừ 100% tiền cọc (${formatVnd(baseDeposit)})`;
+    }
+  }
+
   return { rule, offenseCount, baseDeposit, fineAmount, finePercent, voidGame, setLastPlace, disqualify, actionSummary, severity };
 }
 
@@ -846,12 +855,13 @@ function getPlayerViolationSummary(pid) {
   let totalFine = 0;
   let hasFullForfeit = false;
   list.forEach(v => {
-    if (v.finePercent === 100) hasFullForfeit = true;
+    if (v.finePercent === 100 || v.disqualified) hasFullForfeit = true;
     totalFine += Number(v.fineAmount || 0);
   });
+  const isDQ = STATE.players[pid]?.status === 'dq' || list.some(v => v.disqualified);
+  if (isDQ) hasFullForfeit = true;
   const effectiveFine = hasFullForfeit ? depositBase : Math.min(depositBase, totalFine);
   const depositRemaining = Math.max(0, depositBase - effectiveFine);
-  const isDQ = STATE.players[pid]?.status === 'dq' || list.some(v => v.disqualified);
   return {
     count: list.length,
     totalFine: effectiveFine,

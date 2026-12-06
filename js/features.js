@@ -1479,7 +1479,9 @@ function renderPenaltiesView(root) {
   }).join('');
 
   // 3. Violation History Log
-  const historyRows = violations.map(v => `
+  const historyRows = violations.map(v => {
+    const dispFine = (v.disqualified && !v.fineAmount) ? getPlayerDepositBase(v.pid) : Number(v.fineAmount || 0);
+    return `
     <tr class="${v.disqualified ? 'row-elim' : ''}">
       <td class="audit-ts">${escHtml(v.ts)}</td>
       <td class="text-left" style="font-weight:700;">
@@ -1490,8 +1492,8 @@ function renderPenaltiesView(root) {
         ${v.note ? `<div style="font-size:11.5px;color:var(--text-muted);">${escHtml(v.note)}</div>` : ''}
       </td>
       <td class="text-left" style="font-weight:600;color:${v.disqualified ? 'var(--red)' : 'var(--gold)'};">${escHtml(v.actionSummary)}</td>
-      <td style="font-family:var(--font-mono);font-weight:700;color:${v.fineAmount ? 'var(--red)' : 'var(--text-muted)'};">
-        ${v.fineAmount ? '-' + formatVnd(v.fineAmount) : '0đ'}
+      <td style="font-family:var(--font-mono);font-weight:700;color:${dispFine ? 'var(--red)' : 'var(--text-muted)'};">
+        ${dispFine ? '-' + formatVnd(dispFine) : '0đ'}
       </td>
       <td>
         ${v.evidenceUrl
@@ -1502,7 +1504,8 @@ function renderPenaltiesView(root) {
         <button class="btn btn-xs" onclick="revokeViolation('${v.id}')">Huỷ biên bản</button>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 
   root.innerHTML = `
     <!-- Deposit Summary Strip -->
@@ -1630,9 +1633,12 @@ function renderPenaltiesView(root) {
 
 function exportViolationsCsv() {
   const rows = [['Thời gian', 'Tuyển thủ', 'STT Lỗi', 'Lỗi vi phạm', 'Lần thứ', 'Hình thức xử phạt', 'Tiền phạt (VNĐ)', 'Loại khỏi giải', 'Trọng tài', 'Ghi chú']];
-  (STATE.violations || []).forEach(v => rows.push([
-    v.ts, getPlayerDisplayName(v.pid), v.ruleStt, v.ruleTitle, v.offenseCount, v.actionSummary, v.fineAmount, v.disqualified ? 'CÓ (DQ)' : 'KHÔNG', v.referee || '', v.note || ''
-  ]));
+  (STATE.violations || []).forEach(v => {
+    const dispFine = (v.disqualified && !v.fineAmount) ? getPlayerDepositBase(v.pid) : Number(v.fineAmount || 0);
+    rows.push([
+      v.ts, getPlayerDisplayName(v.pid), v.ruleStt, v.ruleTitle, v.offenseCount, v.actionSummary, dispFine, v.disqualified ? 'CÓ (DQ)' : 'KHÔNG', v.referee || '', v.note || ''
+    ]);
+  });
   const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');

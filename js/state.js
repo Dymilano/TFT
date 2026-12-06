@@ -351,8 +351,8 @@ const PENALTY_RULES = [
     stt: 8,
     code: 'QUIT',
     title: 'Tự ý bỏ giải',
-    summary: 'Loại khỏi giải',
-    lines: ['Loại khỏi giải']
+    summary: 'Loại khỏi giải + trừ 100% cọc',
+    lines: ['Loại khỏi giải + trừ 100% cọc']
   },
   {
     stt: 9,

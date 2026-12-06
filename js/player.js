@@ -606,17 +606,20 @@ function renderPlayerPenaltiesTab(root) {
   `).join('');
 
   const violations = STATE.violations || [];
-  const violRows = violations.map(v => `
+  const violRows = violations.map(v => {
+    const dispFine = (v.disqualified && !v.fineAmount) ? getPlayerDepositBase(v.pid) : Number(v.fineAmount || 0);
+    return `
     <tr class="${v.disqualified ? 'row-elim' : ''}">
       <td class="audit-ts">${escHtml(v.ts)}</td>
       <td class="text-left" style="font-weight:700;">${escHtml(getPlayerDisplayName(v.pid))}</td>
       <td class="text-left">#${v.ruleStt}. ${escHtml(v.ruleTitle)} (Lần ${v.offenseCount})</td>
       <td class="text-left" style="font-weight:600;color:${v.disqualified ? 'var(--red)' : 'var(--gold)'};">${escHtml(v.actionSummary)}</td>
-      <td style="font-family:var(--font-mono);font-weight:700;color:${v.fineAmount ? 'var(--red)' : 'var(--text-muted)'};">
-        ${v.fineAmount ? '-' + formatVnd(v.fineAmount) : '0đ'}
+      <td style="font-family:var(--font-mono);font-weight:700;color:${dispFine ? 'var(--red)' : 'var(--text-muted)'};">
+        ${dispFine ? '-' + formatVnd(dispFine) : '0đ'}
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 
   root.innerHTML = `
     <div class="alert-banner alert-info" style="margin-bottom:14px;">
