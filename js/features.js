@@ -90,8 +90,10 @@ function renderLedLinkModal() {
       <div>
         <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:5px;">Chọn nội dung hiển thị trên màn hình LED</label>
         <select id="ledSceneSelect" class="select-inline" style="width:100%;" onchange="onLedSceneConfigChange()">
-          <option value="poster" ${curMode === 'poster' ? 'selected' : ''}>Tổng quan 5 Bảng A–E (Khai mạc / Chia bảng)</option>
-          <option value="overall" ${curMode === 'overall' ? 'selected' : ''}>BXH Tổng 37 VĐV (Vòng 1 — Chọn Top 32)</option>
+          <option value="poster" ${curMode === 'poster' ? 'selected' : ''}>Vòng 1: Tổng quan 5 Bảng A–E (Khai mạc / Chia bảng)</option>
+          <option value="overall" ${curMode === 'overall' ? 'selected' : ''}>Vòng 1: BXH Tổng 37 VĐV (Chọn Top 32)</option>
+          <option value="round2" ${curMode === 'round2' ? 'selected' : ''}>Vòng 2: Tổng quan 4 Bảng A–D (32 VĐV — Chọn Top 4/Bảng)</option>
+          <option value="round3" ${curMode === 'round3' ? 'selected' : ''}>Vòng 3 — Bán Kết: 2 Bảng BK1 &amp; BK2 (16 VĐV — Chọn Top 4/Bảng)</option>
           <option value="group" ${curMode === 'group' ? 'selected' : ''}>Bảng điểm chi tiết của 1 sảnh cụ thể</option>
           <option value="rooms" ${curMode === 'rooms' ? 'selected' : ''}>Màn hình Mã phòng Custom &amp; Đồng hồ tập trung</option>
           <option value="finals" ${curMode === 'finals' ? 'selected' : ''}>Chung Kết Tổng &amp; Podium Top 1–2–3</option>
@@ -133,6 +135,12 @@ function onLedSceneConfigChange() {
     const [rStr, gid] = gSel.value.split('|');
     roundId = Number(rStr);
     groupId = gid;
+  } else if (mode === 'round2') {
+    roundId = 2;
+    groupId = STATE.rounds[2]?.groups?.[0]?.id || 'R2-A';
+  } else if (mode === 'round3') {
+    roundId = 3;
+    groupId = STATE.rounds[3]?.groups?.[0]?.id || 'R3-1';
   } else if (mode === 'finals') {
     roundId = 4;
     groupId = 'R4-F';

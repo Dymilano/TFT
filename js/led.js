@@ -116,7 +116,9 @@ function syncLedDockControls() {
 function ledSwitchScene(mode) {
   LED_SCENE.mode = mode;
   LED_SCENE.manualOverride = true;
-  if (mode === 'finals') { LED_SCENE.roundId = 4; LED_SCENE.groupId = 'R4-F'; }
+  if (mode === 'round2') { LED_SCENE.roundId = 2; }
+  else if (mode === 'round3') { LED_SCENE.roundId = 3; }
+  else if (mode === 'finals') { LED_SCENE.roundId = 4; LED_SCENE.groupId = 'R4-F'; }
   renderLedStage();
 }
 
@@ -164,6 +166,12 @@ function renderLedStage() {
   } else if (LED_SCENE.mode === 'overall') {
     sub.textContent = 'BẢNG XẾP HẠNG TỔNG VÒNG 1 — 37 TUYỂN THỦ (CHỌN TOP 32 ĐI TIẾP)';
     renderLedOverall37(body);
+  } else if (LED_SCENE.mode === 'round2') {
+    sub.textContent = 'VÒNG 2 — 4 BẢNG ĐẤU A–D (32 TUYỂN THỦ • CHỌN TOP 4 MỖI BẢNG ĐI TIẾP)';
+    renderLedRound2(body);
+  } else if (LED_SCENE.mode === 'round3') {
+    sub.textContent = 'VÒNG 3 — BÁN KẾT (2 BẢNG • 16 TUYỂN THỦ • CHỌN TOP 4 MỖI BẢNG VÀO CHUNG KẾT)';
+    renderLedRound3(body);
   } else if (LED_SCENE.mode === 'rooms') {
     const rd = STATE.rounds[STATE.activeRound] || STATE.rounds[1];
     sub.textContent = `TẬP TRUNG VÀO PHÒNG THI ĐẤU — ${rd.name.toUpperCase()}`;
@@ -241,6 +249,129 @@ function renderLedPoster(body) {
   }).join('');
 
   body.innerHTML = `<div class="poster-grid">${colsHtml}</div>`;
+}
+
+function renderLedRound2(body) {
+  const rd = STATE.rounds[2];
+  if (!rd?.groups?.length) {
+    body.innerHTML = `<div style="text-align:center;padding:80px 20px;font-size:22px;color:#94a3b8;">Chưa chốt Vòng 1 — Danh sách 4 bảng Vòng 2 chưa được khởi tạo.</div>`;
+    return;
+  }
+
+  const colsHtml = rd.groups.map(group => {
+    const { rows, scoringComplete, gamesCount } = computeGroupStandings(group, 2);
+    const anyPlayed = rows.some(r => r.played > 0);
+    const list = anyPlayed ? rows : group.playerIds.map(pid => rows.find(r => r.pid === pid)).filter(Boolean);
+    const stTxt = group.status === 'locked' ? 'ĐÃ KHÓA' : (group.status === 'pending' ? 'CHỜ XÁC NHẬN' : 'ĐANG ĐẤU');
+    const stCol = group.status === 'locked' ? '#10b981' : '#38bdf8';
+
+    return `
+      <div class="poster-col" style="background:#0c1528;border-color:#24385e;">
+        <div class="poster-col-head" style="background:#11203d;cursor:default;">
+          <div class="poster-col-title-row">
+            <span class="poster-col-title" style="font-size:20px;color:#facc15;">${escHtml(group.name)}</span>
+            <span style="font-size:12px;color:${stCol};font-weight:800;">${stTxt}</span>
+          </div>
+          <div class="poster-col-room" style="font-size:13px;color:#cbd5e1;margin-top:4px;">
+            ID: <strong>${escHtml(group.roomId || '—')}</strong> | PW: <strong style="color:#facc15;">${escHtml(group.roomPass || '—')}</strong>
+          </div>
+        </div>
+        <div class="poster-pill-list">
+          ${list.map((r, i) => {
+            const pass = !r.isDQ && r.rank <= 4;
+            const cls = r.isDQ ? 'pill-elim' : (scoringComplete ? (pass ? 'pill-top' : 'pill-elim') : '');
+            const dividerStyle = (i === 3) ? 'margin-bottom:8px;border-bottom:2px dashed #eab308;' : '';
+            return `
+              <div class="poster-pill ${cls}" style="padding:11px 13px;font-size:16px;cursor:default;${dividerStyle}">
+                <span class="poster-pill-name led-poster-name-wrap">
+                  <span style="color:${anyPlayed && r.rank <= 4 ? '#10b981' : '#64748b'};font-family:var(--font-mono);font-size:13px;font-weight:800;margin-right:6px;flex-shrink:0;">${anyPlayed ? '#' + r.rank : (i + 1) + '.'}</span>
+                  <span class="led-real-name">${escHtml(getPlayerDisplayName(r.pid))}</span>
+                  ${formatLedIgn(r.pid, true)}
+                </span>
+                ${anyPlayed ? `<span class="poster-pill-pts" style="font-size:15px;flex-shrink:0;margin-left:6px;">${r.points}đ</span>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div style="padding:8px 12px;border-top:1px solid #1e2f50;font-size:11.5px;color:#94a3b8;display:flex;justify-content:space-between;">
+          <span>Chọn Top 4 đi tiếp Bán Kết</span>
+          <span>${anyPlayed ? `${Math.max(...rows.map(x => x.played))}/${gamesCount} ván` : `${group.size} VĐV`}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">${colsHtml}</div>`;
+}
+
+function renderLedRound3(body) {
+  const rd = STATE.rounds[3];
+  if (!rd?.groups?.length) {
+    body.innerHTML = `<div style="text-align:center;padding:80px 20px;font-size:22px;color:#94a3b8;">Chưa chốt Vòng 2 — Danh sách 2 bảng Bán Kết chưa được khởi tạo.</div>`;
+    return;
+  }
+
+  const panelsHtml = rd.groups.map(group => {
+    const { rows, scoringComplete, gamesCount } = computeGroupStandings(group, 3);
+    const anyPlayed = rows.some(r => r.played > 0);
+    const stTxt = group.status === 'locked' ? 'ĐÃ KHÓA' : (group.status === 'pending' ? 'CHỜ XÁC NHẬN' : 'ĐANG THI ĐẤU');
+    let gHeads = '';
+    for (let i = 0; i < gamesCount; i++) gHeads += `<th>V${i + 1}</th>`;
+
+    const tbody = rows.map((r, idx) => {
+      const pass = !r.isDQ && r.rank <= 4;
+      const cls = r.isDQ ? 'row-elim' : (scoringComplete ? ((pass ? 'row-pass' : 'row-elim') + (idx === 3 ? ' cutoff-divider' : '')) : (idx === 3 && anyPlayed ? 'cutoff-divider' : ''));
+      const stBadge = r.isDQ
+        ? '<span class="badge badge-elim">DQ</span>'
+        : (scoringComplete
+          ? (pass ? '<span class="badge badge-pass">CHUNG KẾT</span>' : '<span class="badge badge-elim">LOẠI</span>')
+          : (r.played > 0 ? `<span class="badge badge-playing">${r.played}/${gamesCount}</span>` : '<span class="badge badge-neutral">Chờ KQ</span>'));
+
+      let gCells = '';
+      for (let i = 0; i < gamesCount; i++) {
+        const v = r.scores[i];
+        const n = (v === null || v === undefined || v === '') ? null : Number(v);
+        const c = n === 1 ? 'val-1' : (n >= 2 && n <= 4 ? 'val-top4' : (n === 0 ? 'val-0' : ''));
+        gCells += `<td><span class="score-chip ${c}">${n === null ? '-' : (n === 0 ? '0' : '#' + n)}</span></td>`;
+      }
+
+      return `
+        <tr class="${cls}">
+          <td class="rank-cell ${anyPlayed && r.rank <= 3 ? 'rank-' + r.rank : ''}">#${r.rank}</td>
+          <td class="text-left" style="font-weight:800;font-size:15.5px;">
+            <div class="led-name-inline"><span>${escHtml(getPlayerDisplayName(r.pid))}</span>${formatLedIgn(r.pid, true)}</div>
+          </td>
+          ${gCells}
+          <td class="pts-cell" style="font-size:18px;">${r.points}</td>
+          <td>${stBadge}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div style="background:#0c1528;border:1px solid #24385e;border-top:3px solid #eab308;border-radius:8px;overflow:hidden;">
+        <div style="padding:12px 16px;background:#11203d;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <span style="font-size:20px;font-weight:900;color:#facc15;letter-spacing:0.5px;">${escHtml(group.name.toUpperCase())}</span>
+            <span style="margin-left:10px;font-size:12px;font-weight:700;color:#38bdf8;">${stTxt}</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:14px;color:#cbd5e1;">
+            ID: <strong style="color:#ffffff;">${escHtml(group.roomId || '—')}</strong> &nbsp;|&nbsp; PW: <strong style="color:#facc15;">${escHtml(group.roomPass || '—')}</strong>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table class="esports-table">
+            <thead>
+              <tr><th>Hạng</th><th class="text-left">Tuyển thủ</th>${gHeads}<th>Điểm</th><th>Trạng thái</th></tr>
+            </thead>
+            <tbody>${tbody}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:18px;">${panelsHtml}</div>`;
 }
 
 function renderLedOverall37(body) {
